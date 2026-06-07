@@ -1,0 +1,68 @@
+import { createClient } from './supabase/client'
+import type { Expense, ExpenseCreate, ExpenseListResponse, ExpenseUpdate, Filters } from '@/types/expense'
+
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080'
+
+async function getAuthHeader(): Promise<Record<string, string>> {
+  const supabase = createClient()
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session?.access_token) return {}
+  return { Authorization: `Bearer ${session.access_token}` }
+}
+
+async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const authHeaders = await getAuthHeader()
+  const res = await fetch(`${BACKEND_URL}/api${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders,
+      ...(options.headers as Record<string, string>),
+    },
+  })
+
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(`API ${res.status}: ${text}`)
+  }
+  if (res.status === 204) return null as T
+  return res.json() as Promise<T>
+}
+
+export const api = {
+  expenses: {
+    list(filters: Filters & { limit?: number; offset?: number } = {}) {
+      const params = new URLSearchParams()
+      if (filters.category) params.set('category', filters.category)
+      if (filters.currency) params.set('currency', filters.currency)
+      if (filters.from_date) params.set('from_date', filters.from_date)
+      if (filters.to_date) params.set('to_date', filters.to_date)
+      if (filters.limit) params.set('limit', String(filters.limit))
+      if (filters.offset) params.set('offset', String(filters.offset))
+      const qs = params.toString()
+      return apiFetch<ExpenseListResponse>(`/expenses${qs ? `?${qs}` : ''}`)
+    },
+
+    get(shortId: string) {
+      return apiFetch<Expense>(`/expenses/${shortId}`)
+    },
+
+    create(data: ExpenseCreate) {
+      return apiFetch<Expense>('/expenses', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      })
+    },
+
+    update(shortId: string, data: ExpenseUpdate) {
+      return apiFetch<Expense>(`/expenses/${shortId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      })
+    },
+
+    delete(shortId: string) {
+      return apiFetch<null>(`/expenses/${shortId}`, { method: 'DELETE' })
+    },
+  },
+}
