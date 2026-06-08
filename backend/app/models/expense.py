@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, field_serializer
 
 
 class ExpenseCreate(BaseModel):
@@ -30,6 +30,10 @@ class ExpenseResponse(BaseModel):
     telegram_user_id: Optional[int] = None
     created_at: datetime
     updated_at: datetime
+
+    @field_serializer("amount")
+    def serialize_amount(self, v: Decimal) -> float:
+        return float(v)
 
 
 class ExpenseListResponse(BaseModel):

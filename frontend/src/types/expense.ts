@@ -33,6 +33,16 @@ export interface ExpenseUpdate {
   description?: string
 }
 
+export interface Category {
+  id: string
+  name: string
+  created_at: string
+}
+
+export interface CategoryListResponse {
+  items: Category[]
+}
+
 export interface Filters {
   category?: string
   currency?: Currency | ''

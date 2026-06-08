@@ -2,21 +2,12 @@
 
 import Link from 'next/link'
 import type { Expense } from '@/types/expense'
+import { formatAmount, formatDate } from '@/lib/utils'
 
 interface Props {
   expenses: Expense[]
   onDelete: (id: string) => void
   deleting: string | null
-}
-
-function formatDate(iso: string) {
-  const d = new Date(iso)
-  return d.toLocaleDateString('en-SG', { day: '2-digit', month: 'short', year: '2-digit' })
-}
-
-function formatAmount(amount: number, currency: string) {
-  if (currency === 'SGD') return `$${amount.toFixed(2)}`
-  return `RM ${amount.toFixed(2)}`
 }
 
 export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
@@ -44,44 +35,50 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
           </tr>
         </thead>
         <tbody>
-          {expenses.map((exp) => (
-            <tr key={exp.id} className="table-row">
-              <td className="col-date cell-date">{formatDate(exp.created_at)}</td>
-              <td className="col-category">
-                <span className="category-chip">{exp.category.toUpperCase()}</span>
-              </td>
-              <td className="col-amount">
-                <span className={`amount ${exp.currency === 'SGD' ? 'sgd' : 'myr'}`}>
-                  {formatAmount(exp.amount, exp.currency)}
-                </span>
-                <span className="currency-tag">{exp.currency}</span>
-              </td>
-              <td className="col-desc cell-desc">{exp.description || <span className="no-desc">—</span>}</td>
-              <td className="col-source">
-                <span className={`source-dot ${exp.source}`} title={exp.source}>
-                  {exp.source === 'telegram' ? '✈' : '⌨'}
-                </span>
-              </td>
-              <td className="col-id">
-                <code className="id-chip">{exp.id.slice(0, 8)}</code>
-              </td>
-              <td className="col-actions">
-                <div className="row-actions">
-                  <Link href={`/dashboard/edit/${exp.id.slice(0, 8)}`} className="action-btn edit-btn" title="Edit">
-                    ✎
-                  </Link>
-                  <button
-                    onClick={() => onDelete(exp.id.slice(0, 8))}
-                    className="action-btn delete-btn"
-                    disabled={deleting === exp.id.slice(0, 8)}
-                    title="Delete"
-                  >
-                    {deleting === exp.id.slice(0, 8) ? '…' : '✕'}
-                  </button>
-                </div>
-              </td>
-            </tr>
-          ))}
+          {expenses.map((exp) => {
+            const shortId = exp.id.slice(0, 8)
+            return (
+              <tr key={exp.id} className="table-row">
+                <td className="col-date cell-date">{formatDate(exp.created_at)}</td>
+                <td className="col-category">
+                  <span className="category-chip">{exp.category.toUpperCase()}</span>
+                </td>
+                <td className="col-amount">
+                  <span className={`amount ${exp.currency === 'SGD' ? 'sgd' : 'myr'}`}>
+                    {formatAmount(exp.amount, exp.currency)}
+                  </span>
+                  <span className="currency-tag">{exp.currency}</span>
+                </td>
+                <td className="col-desc cell-desc">
+                  {exp.description || <span className="no-desc">—</span>}
+                </td>
+                <td className="col-source">
+                  <span className={`source-dot ${exp.source}`} title={exp.source}>
+                    {exp.source === 'telegram' ? '✈' : '⌨'}
+                  </span>
+                </td>
+                <td className="col-id">
+                  <code className="id-chip">{shortId}</code>
+                </td>
+                <td className="col-actions">
+                  <div className="row-actions">
+                    {/* Pass full UUID — backend uses .eq() instead of LIKE filter */}
+                    <Link href={`/dashboard/edit/${exp.id}`} className="action-btn edit-btn" title="Edit">
+                      ✎
+                    </Link>
+                    <button
+                      onClick={() => onDelete(exp.id)}
+                      className="action-btn delete-btn"
+                      disabled={deleting === exp.id}
+                      title="Delete"
+                    >
+                      {deleting === exp.id ? '…' : '✕'}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
 
@@ -132,17 +129,10 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
         .table-row {
           border-bottom: 1px solid var(--border);
           transition: background 0.1s ease;
-          position: relative;
         }
-        .table-row:last-child {
-          border-bottom: none;
-        }
-        .table-row:hover {
-          background: var(--surface);
-        }
-        .table-row:hover .row-actions {
-          opacity: 1;
-        }
+        .table-row:last-child { border-bottom: none; }
+        .table-row:hover { background: var(--surface); }
+        .table-row:hover .row-actions { opacity: 1; }
 
         .table td {
           padding: 0.75rem 1rem;
@@ -197,16 +187,10 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
           text-overflow: ellipsis;
           white-space: nowrap;
         }
-        .no-desc {
-          color: var(--text-3);
-        }
+        .no-desc { color: var(--text-3); }
 
-        .source-dot {
-          font-size: 0.875rem;
-          cursor: default;
-        }
-        .source-dot.telegram { color: var(--text-3); }
-        .source-dot.web { color: var(--text-3); }
+        .source-dot { font-size: 0.875rem; cursor: default; }
+        .source-dot.telegram, .source-dot.web { color: var(--text-3); }
 
         .id-chip {
           font-family: var(--font-jetbrains), monospace;
@@ -241,23 +225,17 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
           text-decoration: none;
           transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
         }
-
         .edit-btn:hover {
           background: var(--accent-dim);
           color: var(--accent);
           border-color: var(--accent);
         }
-
         .delete-btn:hover {
           background: var(--red-dim);
           color: var(--red);
           border-color: var(--red);
         }
-
-        .delete-btn:disabled {
-          opacity: 0.4;
-          cursor: not-allowed;
-        }
+        .delete-btn:disabled { opacity: 0.4; cursor: not-allowed; }
       `}</style>
     </div>
   )

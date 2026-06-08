@@ -1,5 +1,5 @@
 import { createClient } from './supabase/client'
-import type { Expense, ExpenseCreate, ExpenseListResponse, ExpenseUpdate, Filters } from '@/types/expense'
+import type { Category, CategoryListResponse, Expense, ExpenseCreate, ExpenseListResponse, ExpenseUpdate, Filters } from '@/types/expense'
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080'
 
@@ -63,6 +63,23 @@ export const api = {
 
     delete(shortId: string) {
       return apiFetch<null>(`/expenses/${shortId}`, { method: 'DELETE' })
+    },
+  },
+
+  categories: {
+    list() {
+      return apiFetch<CategoryListResponse>('/categories')
+    },
+
+    create(name: string) {
+      return apiFetch<Category>('/categories', {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      })
+    },
+
+    remove(name: string) {
+      return apiFetch<null>(`/categories/${name}`, { method: 'DELETE' })
     },
   },
 }

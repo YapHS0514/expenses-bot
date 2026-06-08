@@ -143,3 +143,119 @@ textarea::placeholder {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Shared expense form styles (used by AddExpenseForm + EditExpenseForm) */
+.expense-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.form-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-2);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.form-optional {
+  color: var(--text-3);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.form-hint {
+  font-size: 0.6875rem;
+  color: var(--text-3);
+}
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: end;
+}
+.amount-input {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 1.25rem !important;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.currency-toggle-form {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  height: 42px;
+}
+.cur-btn-form {
+  padding: 0 1.25rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--text-2);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.cur-btn-form:hover {
+  background: var(--surface-2);
+  color: var(--text-1);
+}
+.cur-active-form {
+  background: var(--accent-dim) !important;
+  color: var(--accent) !important;
+}
+.form-error {
+  font-size: 0.8125rem;
+  color: var(--red);
+  background: var(--red-dim);
+  border-radius: 4px;
+  padding: 0.625rem 0.875rem;
+  margin: 0;
+}
+.form-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Shared form page layout (add + edit pages) */
+.form-page {
+  padding-top: 2rem;
+  max-width: 560px;
+}
+.form-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+.back-link {
+  font-size: 0.8125rem;
+  color: var(--text-3);
+  text-decoration: none;
+  transition: color 0.12s ease;
+  letter-spacing: 0.02em;
+}
+.back-link:hover { color: var(--text-1); }
+.form-page-title {
+  font-family: var(--font-playfair), serif;
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--text-1);
+  margin: 0;
+}
+.form-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.75rem;
+}

@@ -1,13 +1,19 @@
 import asyncio
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Optional
 
 from app.database import get_supabase
 from app.models.expense import ExpenseCreate, ExpenseResponse, ExpenseUpdate
+from app.services.category_service import UnknownCategoryError, category_exists
 
 
 def _row_to_response(row: dict) -> ExpenseResponse:
+    def _parse_dt(v):
+        if isinstance(v, str):
+            return datetime.fromisoformat(v.replace("Z", "+00:00"))
+        return v
+
     return ExpenseResponse(
         id=row["id"],
         category=row["category"],
@@ -16,16 +22,15 @@ def _row_to_response(row: dict) -> ExpenseResponse:
         description=row.get("description"),
         source=row["source"],
         telegram_user_id=row.get("telegram_user_id"),
-        created_at=datetime.fromisoformat(row["created_at"].replace("Z", "+00:00"))
-        if isinstance(row["created_at"], str)
-        else row["created_at"],
-        updated_at=datetime.fromisoformat(row["updated_at"].replace("Z", "+00:00"))
-        if isinstance(row["updated_at"], str)
-        else row["updated_at"],
+        created_at=_parse_dt(row["created_at"]),
+        updated_at=_parse_dt(row["updated_at"]),
     )
 
 
 async def create_expense(data: ExpenseCreate) -> ExpenseResponse:
+    if not await category_exists(data.category):
+        raise UnknownCategoryError(f"Unknown category '{data.category}'")
+
     client = get_supabase()
     payload = {
         "category": data.category,
@@ -35,10 +40,8 @@ async def create_expense(data: ExpenseCreate) -> ExpenseResponse:
         "source": data.source,
         "telegram_user_id": data.telegram_user_id,
     }
-    loop = asyncio.get_event_loop()
-    response = await loop.run_in_executor(
-        None,
-        lambda: client.table("expenses").insert(payload).execute(),
+    response = await asyncio.to_thread(
+        lambda: client.table("expenses").insert(payload).execute()
     )
     return _row_to_response(response.data[0])
 
@@ -68,19 +71,32 @@ async def list_expenses(
         q = q.range(offset, offset + limit - 1)
         return q.execute()
 
-    loop = asyncio.get_event_loop()
-    response = await loop.run_in_executor(None, _query)
+    response = await asyncio.to_thread(_query)
     rows = [_row_to_response(r) for r in response.data]
     total = response.count if response.count is not None else len(rows)
     return rows, total
 
 
 async def get_by_short_id(short_id: str) -> Optional[ExpenseResponse]:
+    """Look up an expense by full UUID or 8-char prefix.
+    Web API passes full UUIDs (36 chars); Telegram bot passes short prefixes (8 chars).
+    """
     client = get_supabase()
+    is_full_uuid = len(short_id) == 36 and short_id.count("-") == 4
 
-    def _query():
-        return (
-            client.table("expenses")
+    if is_full_uuid:
+        response = await asyncio.to_thread(
+            lambda: client.table("expenses")
+            .select("*")
+            .eq("id", short_id)
+            .is_("deleted_at", "null")
+            .limit(1)
+            .execute()
+        )
+    else:
+        # Short prefix from Telegram bot — requires text cast + LIKE
+        response = await asyncio.to_thread(
+            lambda: client.table("expenses")
             .select("*")
             .filter("id::text", "like", f"{short_id}%")
             .is_("deleted_at", "null")
@@ -88,20 +104,16 @@ async def get_by_short_id(short_id: str) -> Optional[ExpenseResponse]:
             .execute()
         )
 
-    loop = asyncio.get_event_loop()
-    response = await loop.run_in_executor(None, _query)
     if not response.data:
         return None
     return _row_to_response(response.data[0])
 
 
 async def update_expense(short_id: str, data: ExpenseUpdate) -> Optional[ExpenseResponse]:
-    existing = await get_by_short_id(short_id)
-    if existing is None:
-        return None
-
     update_payload: dict = {}
     if data.category is not None:
+        if not await category_exists(data.category):
+            raise UnknownCategoryError(f"Unknown category '{data.category}'")
         update_payload["category"] = data.category
     if data.amount is not None:
         update_payload["amount"] = float(data.amount)
@@ -111,42 +123,36 @@ async def update_expense(short_id: str, data: ExpenseUpdate) -> Optional[Expense
         update_payload["description"] = data.description
 
     if not update_payload:
-        return existing
+        return await get_by_short_id(short_id)
 
     client = get_supabase()
-    full_id = existing.id
+    is_full_uuid = len(short_id) == 36 and short_id.count("-") == 4
 
-    def _query():
-        return (
-            client.table("expenses")
-            .update(update_payload)
-            .eq("id", full_id)
-            .execute()
-        )
+    def _do_update():
+        q = client.table("expenses").update(update_payload)
+        if is_full_uuid:
+            q = q.eq("id", short_id)
+        else:
+            q = q.filter("id::text", "like", f"{short_id}%")
+        return q.is_("deleted_at", "null").execute()
 
-    loop = asyncio.get_event_loop()
-    response = await loop.run_in_executor(None, _query)
+    response = await asyncio.to_thread(_do_update)
     if not response.data:
         return None
     return _row_to_response(response.data[0])
 
 
 async def soft_delete_expense(short_id: str) -> bool:
-    existing = await get_by_short_id(short_id)
-    if existing is None:
-        return False
-
     client = get_supabase()
-    full_id = existing.id
+    is_full_uuid = len(short_id) == 36 and short_id.count("-") == 4
 
-    def _query():
-        return (
-            client.table("expenses")
-            .update({"deleted_at": datetime.utcnow().isoformat()})
-            .eq("id", full_id)
-            .execute()
-        )
+    def _do_delete():
+        q = client.table("expenses").update({"deleted_at": datetime.now(timezone.utc).isoformat()})
+        if is_full_uuid:
+            q = q.eq("id", short_id)
+        else:
+            q = q.filter("id::text", "like", f"{short_id}%")
+        return q.is_("deleted_at", "null").execute()
 
-    loop = asyncio.get_event_loop()
-    response = await loop.run_in_executor(None, _query)
+    response = await asyncio.to_thread(_do_delete)
     return len(response.data) > 0

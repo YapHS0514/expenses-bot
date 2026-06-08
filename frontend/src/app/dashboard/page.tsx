@@ -1,18 +1,21 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api'
+import { formatAmount } from '@/lib/utils'
 import ExpenseTable from '@/components/ExpenseTable'
 import ExpenseFilters from '@/components/ExpenseFilters'
+import ExpenseCategoryChart from '@/components/ExpenseCategoryChart'
 import type { Expense, Filters } from '@/types/expense'
 
 const PAGE_SIZE = 50
 
 export default function DashboardPage() {
+  const [activeTab, setActiveTab] = useState<'analytics' | 'entries'>('analytics')
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [total, setTotal] = useState(0)
-  const [offset, setOffset] = useState(0)
+  const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState<string | null>(null)
@@ -22,9 +25,14 @@ export default function DashboardPage() {
     from_date: '',
     to_date: '',
   })
-  const [categories, setCategories] = useState<string[]>([])
 
-  const fetchExpenses = useCallback(async (f: Filters, page: number) => {
+  // Derive categories from current page's expenses only — resets naturally on filter change
+  const categories = useMemo(
+    () => [...new Set(expenses.map((e) => e.category))].sort(),
+    [expenses]
+  )
+
+  const fetchExpenses = useCallback(async (f: Filters, pg: number) => {
     setLoading(true)
     setError('')
     try {
@@ -34,16 +42,10 @@ export default function DashboardPage() {
         from_date: f.from_date || undefined,
         to_date: f.to_date || undefined,
         limit: PAGE_SIZE,
-        offset: page * PAGE_SIZE,
+        offset: pg * PAGE_SIZE,
       })
       setExpenses(data.items)
       setTotal(data.total)
-
-      // Collect unique categories from all fetched items
-      setCategories((prev) => {
-        const all = new Set([...prev, ...data.items.map((e) => e.category)])
-        return Array.from(all).sort()
-      })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load expenses')
     } finally {
@@ -52,20 +54,20 @@ export default function DashboardPage() {
   }, [])
 
   useEffect(() => {
-    fetchExpenses(filters, offset)
-  }, [filters, offset, fetchExpenses])
+    fetchExpenses(filters, page)
+  }, [filters, page, fetchExpenses])
 
   function handleFilterChange(f: Filters) {
     setFilters(f)
-    setOffset(0)
+    setPage(0)
   }
 
-  async function handleDelete(shortId: string) {
+  async function handleDelete(id: string) {
     if (!confirm('Delete this expense? This cannot be undone.')) return
-    setDeleting(shortId)
+    setDeleting(id)
     try {
-      await api.expenses.delete(shortId)
-      setExpenses((prev) => prev.filter((e) => !e.id.startsWith(shortId)))
+      await api.expenses.delete(id)
+      setExpenses((prev) => prev.filter((e) => e.id !== id))
       setTotal((t) => t - 1)
     } catch {
       alert('Failed to delete expense. Try again.')
@@ -75,11 +77,20 @@ export default function DashboardPage() {
   }
 
   const totalPages = Math.ceil(total / PAGE_SIZE)
-  const currentPage = offset / PAGE_SIZE
 
-  // Totals by currency
-  const sgdTotal = expenses.filter((e) => e.currency === 'SGD').reduce((s, e) => s + e.amount, 0)
-  const myrTotal = expenses.filter((e) => e.currency === 'MYR').reduce((s, e) => s + e.amount, 0)
+  // Single pass for both currency totals
+  const { sgdTotal, myrTotal } = useMemo(
+    () =>
+      expenses.reduce(
+        (acc, e) => {
+          if (e.currency === 'SGD') acc.sgdTotal += e.amount
+          else if (e.currency === 'MYR') acc.myrTotal += e.amount
+          return acc
+        },
+        { sgdTotal: 0, myrTotal: 0 }
+      ),
+    [expenses]
+  )
 
   return (
     <div className="dash">
@@ -91,63 +102,82 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        {!loading && expenses.length > 0 && (
+        {activeTab === 'entries' && !loading && expenses.length > 0 && (
           <div className="dash-summary">
             <span className="summary-item">
               <span className="summary-n">{total}</span> entries
             </span>
             {sgdTotal > 0 && (
               <span className="summary-item sgd-total">
-                <span className="summary-n">${sgdTotal.toFixed(2)}</span> SGD
+                <span className="summary-n">{formatAmount(sgdTotal, 'SGD')}</span> SGD
               </span>
             )}
             {myrTotal > 0 && (
               <span className="summary-item myr-total">
-                <span className="summary-n">RM {myrTotal.toFixed(2)}</span> MYR
+                <span className="summary-n">{formatAmount(myrTotal, 'MYR')}</span> MYR
               </span>
             )}
           </div>
         )}
       </div>
 
-      <ExpenseFilters filters={filters} onChange={handleFilterChange} categories={categories} />
-
-      {error && <div className="dash-error">{error}</div>}
-
-      {loading ? (
-        <div className="dash-loading">
-          <span className="loading-pulse">Loading…</span>
-        </div>
-      ) : (
-        <ExpenseTable expenses={expenses} onDelete={handleDelete} deleting={deleting} />
-      )}
-
-      {!loading && totalPages > 1 && (
-        <div className="pagination">
+      <div className="tab-switcher">
+        {(['analytics', 'entries'] as const).map((tab) => (
           <button
-            className="btn btn-ghost"
-            onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-            disabled={currentPage === 0}
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={`tab-btn${activeTab === tab ? ' tab-active' : ''}`}
           >
-            ← Prev
+            {tab === 'analytics' ? 'Analytics' : 'Entries'}
           </button>
-          <span className="page-info">
-            {currentPage + 1} / {totalPages}
-          </span>
-          <button
-            className="btn btn-ghost"
-            onClick={() => setOffset(offset + PAGE_SIZE)}
-            disabled={currentPage >= totalPages - 1}
-          >
-            Next →
-          </button>
-        </div>
+        ))}
+      </div>
+
+      {/* Stay mounted across tab switches so its data isn't refetched every time the user looks at it */}
+      <div style={{ display: activeTab === 'analytics' ? 'block' : 'none' }}>
+        <ExpenseCategoryChart />
+      </div>
+
+      {activeTab === 'entries' && (
+        <>
+          <ExpenseFilters filters={filters} onChange={handleFilterChange} categories={categories} />
+
+          {error && <div className="dash-error">{error}</div>}
+
+          {loading ? (
+            <div className="dash-loading">
+              <span className="loading-pulse">Loading…</span>
+            </div>
+          ) : (
+            <ExpenseTable expenses={expenses} onDelete={handleDelete} deleting={deleting} />
+          )}
+
+          {!loading && totalPages > 1 && (
+            <div className="pagination">
+              <button
+                className="btn btn-ghost"
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0}
+              >
+                ← Prev
+              </button>
+              <span className="page-info">
+                {page + 1} / {totalPages}
+              </span>
+              <button
+                className="btn btn-ghost"
+                onClick={() => setPage((p) => p + 1)}
+                disabled={page >= totalPages - 1}
+              >
+                Next →
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       <style>{`
-        .dash {
-          padding-top: 2rem;
-        }
+        .dash { padding-top: 2rem; }
 
         .dash-header {
           margin-bottom: 1.5rem;
@@ -193,6 +223,37 @@ export default function DashboardPage() {
 
         .sgd-total .summary-n { color: var(--sgd); }
         .myr-total .summary-n { color: var(--myr); }
+
+        .tab-switcher {
+          display: inline-flex;
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          overflow: hidden;
+          margin-bottom: 1.25rem;
+        }
+
+        .tab-btn {
+          padding: 0.4375rem 1.125rem;
+          font-size: 0.75rem;
+          font-weight: 500;
+          letter-spacing: 0.04em;
+          color: var(--text-2);
+          background: transparent;
+          border: none;
+          cursor: pointer;
+          transition: background 0.12s ease, color 0.12s ease;
+        }
+
+        .tab-btn:hover {
+          background: var(--surface-2);
+          color: var(--text-1);
+        }
+
+        .tab-active {
+          background: var(--accent-dim) !important;
+          color: var(--accent) !important;
+        }
 
         .dash-error {
           color: var(--red);

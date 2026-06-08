@@ -3,25 +3,41 @@
 import { useState, useEffect } from 'react'
 import { api } from '@/lib/api'
 import EditExpenseForm from './EditExpenseForm'
-import type { Expense } from '@/types/expense'
+import type { Category, Expense } from '@/types/expense'
 
 export default function EditExpenseLoader({ shortId }: { shortId: string }) {
   const [expense, setExpense] = useState<Expense | null>(null)
+  const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
+    const controller = new AbortController()
+
     async function load() {
       try {
-        const found = await api.expenses.get(shortId)
-        setExpense(found)
+        // Independent requests — fetch in parallel rather than one-after-another
+        const [found, categoryList] = await Promise.all([
+          api.expenses.get(shortId),
+          api.categories.list().catch(() => ({ items: [] as Category[] })),
+        ])
+        if (!controller.signal.aborted) {
+          setExpense(found)
+          setCategories(categoryList.items)
+        }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Expense not found')
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : 'Expense not found')
+        }
       } finally {
-        setLoading(false)
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
       }
     }
+
     load()
+    return () => controller.abort()
   }, [shortId])
 
   if (loading) {
@@ -45,5 +61,5 @@ export default function EditExpenseLoader({ shortId }: { shortId: string }) {
     )
   }
 
-  return <EditExpenseForm expense={expense} shortId={shortId} />
+  return <EditExpenseForm expense={expense} shortId={shortId} categories={categories} />
 }
