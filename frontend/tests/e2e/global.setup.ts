@@ -38,19 +38,17 @@ setup('authenticate', async ({ page }) => {
     throw new Error(`Supabase sign-in failed: ${error?.message ?? 'no session returned'}`)
   }
 
-  // 2. Hit the test-only API route so Next.js sets the SSR session cookies correctly
+  // 2. Hit the test-only API route so Next.js redeems the refresh token and sets
+  // all httpOnly auth cookies (access, refresh, session marker, csrf).
   await page.goto('/')
   const res = await page.request.post('/api/test-auth', {
-    data: {
-      access_token: data.session.access_token,
-      refresh_token: data.session.refresh_token,
-    },
+    data: { refresh_token: data.session.refresh_token },
   })
   if (!res.ok()) {
     throw new Error(`/api/test-auth failed: ${await res.text()}`)
   }
 
-  // 3. Reload — proxy now sees valid session cookies and redirects to dashboard
+  // 3. Navigate to dashboard — layout sees session marker cookie and allows through
   await page.goto('/dashboard')
   await page.waitForURL('**/dashboard', { timeout: 10_000 })
   await expect(page.locator('.nav-brand')).toBeVisible()

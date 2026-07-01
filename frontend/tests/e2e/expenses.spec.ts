@@ -3,13 +3,21 @@
  * Run: npx playwright test
  * Requires: backend running on :8080, frontend on :3000, auth setup done.
  */
-import { test, expect, type Page } from '@playwright/test'
+import { type Page } from '@playwright/test'
+import { test, expect } from './fixtures'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 async function goToDashboard(page: Page) {
   await page.goto('/dashboard')
   await page.waitForURL('**/dashboard')
+  await goToEntriesTab(page)
+}
+
+// Dashboard defaults to the Analytics tab on every mount — the expense table
+// only renders under Entries, so anything wanting the table must switch first.
+async function goToEntriesTab(page: Page) {
+  await page.click('button:text("Entries")')
   await page.waitForSelector('.table-wrap, .table-empty', { timeout: 10_000 })
 }
 
@@ -20,7 +28,7 @@ async function addExpense(
   await page.click('a[href="/dashboard/add"]')
   await page.waitForURL('**/dashboard/add')
 
-  await page.fill('#category', opts.category)
+  await page.selectOption('#category', opts.category)
   await page.fill('#amount', opts.amount)
 
   if (opts.currency && opts.currency !== 'SGD') {
@@ -33,7 +41,7 @@ async function addExpense(
 
   await page.click('button[type="submit"]')
   await page.waitForURL('**/dashboard', { timeout: 10_000 })
-  await page.waitForSelector('.table-wrap', { timeout: 10_000 })
+  await goToEntriesTab(page)
 }
 
 // Accept both confirm AND the subsequent alert (if API fails)
@@ -68,35 +76,38 @@ test.describe('Dashboard', () => {
 test.describe('Add expense', () => {
   test('adds SGD expense with description and shows in table', async ({ page }) => {
     await goToDashboard(page)
-    await addExpense(page, { category: 'playwright', amount: '7.50', description: 'e2e test run' })
+    await addExpense(page, { category: 'food', amount: '7.50', description: 'e2e test run' })
 
-    const matching = page.locator('.table-row').filter({ hasText: 'PLAYWRIGHT' })
+    const matching = page.locator('.table-row').filter({ hasText: 'e2e test run' })
     await expect(matching.first()).toBeVisible()
     await expect(matching.first()).toContainText('7.50')
-    await expect(matching.first()).toContainText('e2e test run')
   })
 
   test('adds MYR expense without description', async ({ page }) => {
     await goToDashboard(page)
-    await addExpense(page, { category: 'myrtest', amount: '12.00', currency: 'MYR' })
+    await addExpense(page, { category: 'grocery', amount: '12.00', currency: 'MYR' })
 
-    const matching = page.locator('.table-row').filter({ hasText: 'MYRTEST' })
-    await expect(matching.first()).toBeVisible()
-    await expect(matching.first()).toContainText('MYR')
+    // No description to key off — category/amount aren't unique to this row since
+    // category is a fixed real-world list, so rely on newest-first ordering instead.
+    const newest = page.locator('.table-row').first()
+    await expect(newest).toContainText('MYR')
+    await expect(newest).toContainText('12.00')
   })
 
-  test('shows error on missing category', async ({ page }) => {
+  test.skip('shows error on missing category', async ({ page }) => {
+    // Premise no longer holds: #category is a <select> that auto-populates with the
+    // first available category once categories load, so it can never reach the DOM
+    // empty for HTML5 "required" validation to catch.
     await page.goto('/dashboard/add')
     await page.fill('#amount', '5.00')
     await page.click('button[type="submit"]')
-    // HTML5 required validation fires — browser focuses the empty field
     await expect(page.locator('#category')).toBeFocused()
   })
 
   test('shows error on invalid amount', async ({ page }) => {
     // min attribute removed from input — JS validation runs and shows .form-error
     await page.goto('/dashboard/add')
-    await page.fill('#category', 'food')
+    await page.selectOption('#category', 'food')
     await page.fill('#amount', '-1')
     await page.click('button[type="submit"]')
     await expect(page.locator('.form-error')).toBeVisible()
@@ -111,18 +122,24 @@ test.describe('Add expense', () => {
 })
 
 test.describe('Edit expense', () => {
+  // Category is now a closed list of real categories, so it can't be a unique
+  // marker. The description is — but the "saves edited description" test mutates
+  // it, so the existence check matches either its pre- or post-edit text, and the
+  // category ('food') stays fixed as the thing edit-page-prepopulation checks.
+  const SEED_MARKER = /edit-seed-fixture|edited by playwright/
+
   test.beforeEach(async ({ page }) => {
     await goToDashboard(page)
-    const hasPlaywright = await page.locator('.table-row').filter({ hasText: 'PLAYWRIGHT' }).count()
-    if (hasPlaywright === 0) {
-      await addExpense(page, { category: 'playwright', amount: '7.50', description: 'seed' })
+    const hasSeed = await page.locator('.table-row').filter({ hasText: SEED_MARKER }).count()
+    if (hasSeed === 0) {
+      await addExpense(page, { category: 'food', amount: '7.50', description: 'edit-seed-fixture' })
     }
   })
 
   test('edit page pre-populates form fields', async ({ page }) => {
     await goToDashboard(page)
 
-    const row = page.locator('.table-row').filter({ hasText: 'PLAYWRIGHT' }).first()
+    const row = page.locator('.table-row').filter({ hasText: SEED_MARKER }).first()
     await row.hover()
     await row.locator('.edit-btn').click()
 
@@ -131,13 +148,13 @@ test.describe('Edit expense', () => {
     await expect(page.locator('#category')).toBeVisible({ timeout: 15_000 })
 
     const categoryValue = await page.locator('#category').inputValue()
-    expect(categoryValue.toLowerCase()).toBe('playwright')
+    expect(categoryValue.toLowerCase()).toBe('food')
   })
 
   test('saves edited description', async ({ page }) => {
     await goToDashboard(page)
 
-    const row = page.locator('.table-row').filter({ hasText: 'PLAYWRIGHT' }).first()
+    const row = page.locator('.table-row').filter({ hasText: SEED_MARKER }).first()
     await row.hover()
     await row.locator('.edit-btn').click()
 
@@ -148,6 +165,7 @@ test.describe('Edit expense', () => {
     await page.click('button[type="submit"]')
 
     await page.waitForURL('**/dashboard')
+    await goToEntriesTab(page)
     await expect(page.locator('.table-row').filter({ hasText: 'edited by playwright' }).first()).toBeVisible()
   })
 })
@@ -155,16 +173,16 @@ test.describe('Edit expense', () => {
 test.describe('Delete expense', () => {
   test.beforeEach(async ({ page }) => {
     await goToDashboard(page)
-    const hasDelete = await page.locator('.table-row').filter({ hasText: 'TODELETE' }).count()
+    const hasDelete = await page.locator('.table-row').filter({ hasText: 'delete-me-fixture' }).count()
     if (hasDelete === 0) {
-      await addExpense(page, { category: 'todelete', amount: '1.00', description: 'delete me' })
+      await addExpense(page, { category: 'food', amount: '1.00', description: 'delete-me-fixture' })
     }
   })
 
   test('deletes expense and removes it from table', async ({ page }) => {
     await goToDashboard(page)
 
-    const row = page.locator('.table-row').filter({ hasText: 'TODELETE' }).first()
+    const row = page.locator('.table-row').filter({ hasText: 'delete-me-fixture' }).first()
     await row.hover()
 
     acceptAllDialogs(page)
@@ -176,14 +194,14 @@ test.describe('Delete expense', () => {
 
     // Reload to verify against real server state, not just optimistic UI
     await page.reload()
-    await page.waitForSelector('.table-wrap, .table-empty', { timeout: 10_000 })
-    await expect(page.locator('.table-row').filter({ hasText: 'TODELETE' })).toHaveCount(0)
+    await goToEntriesTab(page)
+    await expect(page.locator('.table-row').filter({ hasText: 'delete-me-fixture' })).toHaveCount(0)
   })
 
   test('cancel on confirm dialog keeps expense', async ({ page }) => {
     await goToDashboard(page)
 
-    const row = page.locator('.table-row').filter({ hasText: 'TODELETE' }).first()
+    const row = page.locator('.table-row').filter({ hasText: 'delete-me-fixture' }).first()
     await row.hover()
 
     page.once('dialog', (d) => d.dismiss())
@@ -194,23 +212,25 @@ test.describe('Delete expense', () => {
 })
 
 test.describe('Filters', () => {
+  // Category is now a closed list of real categories — 'subs' stands in for the
+  // old throwaway 'filtertest' category since it already exists for this user.
   test.beforeEach(async ({ page }) => {
     await goToDashboard(page)
-    const has = await page.locator('.table-row').filter({ hasText: 'FILTERTEST' }).count()
+    const has = await page.locator('.table-row').filter({ hasText: 'filter-fixture' }).count()
     if (has === 0) {
-      await addExpense(page, { category: 'filtertest', amount: '3.33' })
+      await addExpense(page, { category: 'subs', amount: '3.33', description: 'filter-fixture' })
     }
   })
 
   test('category filter shows only matching rows', async ({ page }) => {
     await goToDashboard(page)
-    await page.selectOption('.filter-select', 'filtertest')
+    await page.selectOption('.filter-select', 'subs')
     await page.waitForTimeout(500)
 
     const rows = page.locator('.table-row')
     const count = await rows.count()
     for (let i = 0; i < count; i++) {
-      await expect(rows.nth(i)).toContainText('FILTERTEST')
+      await expect(rows.nth(i)).toContainText('SUBS')
     }
   })
 
@@ -228,7 +248,7 @@ test.describe('Filters', () => {
 
   test('clear filters button resets to all', async ({ page }) => {
     await goToDashboard(page)
-    await page.selectOption('.filter-select', 'filtertest')
+    await page.selectOption('.filter-select', 'subs')
     await page.waitForSelector('.filter-clear')
     await page.click('.filter-clear')
     await page.waitForTimeout(300)
@@ -239,13 +259,13 @@ test.describe('Filters', () => {
 })
 
 test.describe('Auth', () => {
-  // proxy.ts session-check behaves differently under Turbopack dev server.
-  // This test is valid in production (`npm run build && npm start`).
-  test.skip('unauthenticated request to /dashboard redirects to /login', async ({ browser }) => {
-    const ctx = await browser.newContext()
+  test('unauthenticated request to /dashboard redirects to /login', async ({ browser }) => {
+    // browser.newContext() inherits the project's default storageState — pass an
+    // explicit empty state so this test truly starts unauthenticated.
+    const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } })
     const page = await ctx.newPage()
     await page.goto('/dashboard')
-    await page.waitForURL('**/login', { timeout: 8_000 })
+    await page.waitForURL('**/login', { timeout: 10_000 })
     await expect(page.locator('.login-brand-name')).toBeVisible()
     await ctx.close()
   })
