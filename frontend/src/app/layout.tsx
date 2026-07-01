@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Playfair_Display, JetBrains_Mono, IBM_Plex_Sans } from 'next/font/google'
+import { AuthProvider } from '@/lib/auth/AuthProvider'
 import './globals.css'
 
 const playfair = Playfair_Display({
@@ -34,7 +35,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       className={`${playfair.variable} ${jetbrains.variable} ${ibmPlex.variable} h-full`}
     >
-      <body className="h-full" suppressHydrationWarning>{children}</body>
+      <body className="h-full" suppressHydrationWarning>
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   )
 }

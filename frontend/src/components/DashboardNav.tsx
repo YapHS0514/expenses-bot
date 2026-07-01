@@ -1,17 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
+import { useAuth } from '@/lib/auth/AuthProvider'
 
-export default function DashboardNav({ email }: { email: string }) {
-  const router = useRouter()
-
-  async function signOut() {
-    const supabase = createClient()
-    await supabase.auth.signOut()
-    router.push('/login')
-  }
+export default function DashboardNav() {
+  const { email, logout } = useAuth()
 
   return (
     <nav className="nav">
@@ -21,7 +14,7 @@ export default function DashboardNav({ email }: { email: string }) {
         </Link>
         <div className="nav-right">
           <span className="nav-email">{email}</span>
-          <button onClick={signOut} className="btn btn-ghost nav-signout">
+          <button onClick={logout} className="btn btn-ghost nav-signout">
             Sign out
           </button>
         </div>

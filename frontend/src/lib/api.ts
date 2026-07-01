@@ -1,25 +1,30 @@
-import { createClient } from './supabase/client'
 import type { Category, CategoryListResponse, Expense, ExpenseCreate, ExpenseListResponse, ExpenseUpdate, Filters } from '@/types/expense'
+import { csrfHeader } from './auth/csrfClient'
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080'
-
-async function getAuthHeader(): Promise<Record<string, string>> {
-  const supabase = createClient()
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session?.access_token) return {}
-  return { Authorization: `Bearer ${session.access_token}` }
-}
+// All backend calls flow through the Next proxy so the access token stays in an
+// httpOnly cookie the browser can never read.
+const PROXY_BASE = '/api/proxy'
 
 async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const authHeaders = await getAuthHeader()
-  const res = await fetch(`${BACKEND_URL}/api${path}`, {
+  const method = (options.method ?? 'GET').toUpperCase()
+  const isMutation = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS'
+
+  const res = await fetch(`${PROXY_BASE}${path}`, {
     ...options,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
-      ...authHeaders,
+      ...(isMutation ? csrfHeader() : {}),
       ...(options.headers as Record<string, string>),
     },
   })
+
+  if (res.status === 401) {
+    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+      window.location.href = '/login'
+    }
+    throw new Error('API 401: unauthorized')
+  }
 
   if (!res.ok) {
     const text = await res.text()

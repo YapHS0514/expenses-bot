@@ -1,38 +1,31 @@
 /**
- * Test-only endpoint: accepts a Supabase session and sets the SSR cookies.
- * Disabled in production — Playwright calls this during auth setup.
+ * Test-only endpoint: accepts a Supabase refresh token, redeems it for a full
+ * session, and sets the httpOnly auth cookies so Playwright can pre-authenticate.
+ * Disabled in production.
  */
-import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
+import { createClient } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
+import { setAuthCookies } from '@/lib/auth/cookies'
+import { generateCsrfToken } from '@/lib/auth/csrf'
 
 export async function POST(request: NextRequest) {
   if (process.env.NODE_ENV === 'production') {
     return NextResponse.json({ error: 'not found' }, { status: 404 })
   }
 
-  const { access_token, refresh_token } = await request.json()
-  const cookieStore = await cookies()
+  const { refresh_token } = await request.json()
 
-  const supabase = createServerClient(
+  const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => cookieStore.getAll(),
-        setAll: (cookiesToSet: Array<{ name: string; value: string; options?: Record<string, unknown> }>) =>
-          cookiesToSet.forEach(({ name, value, options }) =>
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            cookieStore.set(name, value, options as any)
-          ),
-      },
-    }
   )
 
-  const { error } = await supabase.auth.setSession({ access_token, refresh_token })
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 })
+  const { data, error } = await supabase.auth.refreshSession({ refresh_token })
+  if (error || !data.session) {
+    return NextResponse.json({ error: error?.message ?? 'refresh failed' }, { status: 400 })
   }
 
-  return NextResponse.json({ ok: true })
+  const response = NextResponse.json({ ok: true, email: data.session.user.email })
+  setAuthCookies(response, data.session, generateCsrfToken())
+  return response
 }

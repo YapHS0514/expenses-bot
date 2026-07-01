@@ -1,18 +1,21 @@
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { cookies } from 'next/headers'
 import DashboardNav from '@/components/DashboardNav'
+import { SESSION_MARKER_COOKIE } from '@/lib/auth/cookies'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const cookieStore = await cookies()
+  const hasSession = !!cookieStore.get(SESSION_MARKER_COOKIE)
 
-  if (!user) {
+  // Presence-only check, not signature/expiry-verified — a UX fast path.
+  // FastAPI validates the Bearer access token on every request and is the real auth boundary.
+  if (!hasSession) {
     redirect('/login')
   }
 
   return (
     <div className="dashboard-shell">
-      <DashboardNav email={user.email ?? ''} />
+      <DashboardNav />
       <main className="dashboard-main">{children}</main>
 
       <style>{`
