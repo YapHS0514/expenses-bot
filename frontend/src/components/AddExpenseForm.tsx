@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { api } from '@/lib/api'
+import { notifyExpensesChanged } from '@/lib/expensesBus'
 import type { Category, Currency } from '@/types/expense'
 
 export default function AddExpenseForm() {
@@ -61,6 +62,7 @@ export default function AddExpenseForm() {
         description: form.description.trim() || undefined,
         source: 'web',
       })
+      notifyExpensesChanged()
       router.push('/dashboard')
       router.refresh()
     } catch (err) {

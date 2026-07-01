@@ -48,8 +48,20 @@ const FETCH_LIMIT = 500
 
 const PIE_SERIES_ID = 'category-breakdown'
 
+function getMonthStart(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
+}
+
+function getToday(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
 export default function ExpenseCategoryChart() {
   const [currency, setCurrency] = useState<Currency>('SGD')
+  const [dateFrom, setDateFrom] = useState(getMonthStart)
+  const [dateTo, setDateTo] = useState(getToday)
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -61,7 +73,12 @@ export default function ExpenseCategoryChart() {
       setLoading(true)
       setError('')
       try {
-        const data = await api.expenses.list({ currency, limit: FETCH_LIMIT })
+        const data = await api.expenses.list({
+          currency,
+          limit: FETCH_LIMIT,
+          from_date: dateFrom || undefined,
+          to_date: dateTo || undefined,
+        })
         if (!cancelled) setExpenses(data.items)
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load analytics')
@@ -73,7 +90,7 @@ export default function ExpenseCategoryChart() {
     return () => {
       cancelled = true
     }
-  }, [currency])
+  }, [currency, dateFrom, dateTo])
 
   const slices = useMemo<CategorySlice[]>(() => {
     if (expenses.length === 0) return []
@@ -119,9 +136,35 @@ export default function ExpenseCategoryChart() {
 
   const activeSlice = activeIndex !== null ? slices[activeIndex] : null
 
+  const isDefaultRange = dateFrom === getMonthStart() && dateTo === getToday()
+
   return (
     <div className="chart-panel">
       <div className="chart-toolbar">
+        <input
+          type="date"
+          value={dateFrom}
+          onChange={(e) => setDateFrom(e.target.value)}
+          className="filter-date"
+          aria-label="Analytics from date"
+        />
+        <span className="filter-date-sep">–</span>
+        <input
+          type="date"
+          value={dateTo}
+          onChange={(e) => setDateTo(e.target.value)}
+          className="filter-date"
+          aria-label="Analytics to date"
+        />
+        {!isDefaultRange && (
+          <button
+            onClick={() => { setDateFrom(getMonthStart()); setDateTo(getToday()) }}
+            className="chart-reset-btn"
+          >
+            This month
+          </button>
+        )}
+
         <div className="currency-toggle-chart">
           {(['SGD', 'MYR'] as Currency[]).map((cur) => (
             <button
@@ -231,8 +274,43 @@ export default function ExpenseCategoryChart() {
 
         .chart-toolbar {
           display: flex;
-          justify-content: flex-end;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 0.75rem;
           margin-bottom: 1.25rem;
+        }
+
+        .filter-date {
+          width: auto;
+          padding: 0.4375rem 0.75rem;
+          font-size: 0.8125rem;
+          background: var(--surface);
+          color: var(--text-2);
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          color-scheme: dark;
+        }
+
+        .filter-date-sep {
+          color: var(--text-3);
+          font-size: 0.875rem;
+        }
+
+        .chart-reset-btn {
+          padding: 0.4375rem 0.75rem;
+          font-size: 0.75rem;
+          font-weight: 500;
+          color: var(--text-3);
+          background: transparent;
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          cursor: pointer;
+          transition: background 0.12s ease, color 0.12s ease;
+        }
+
+        .chart-reset-btn:hover {
+          color: var(--text-1);
+          background: var(--surface-2);
         }
 
         .currency-toggle-chart {
@@ -241,6 +319,7 @@ export default function ExpenseCategoryChart() {
           border: 1px solid var(--border);
           border-radius: 4px;
           overflow: hidden;
+          margin-left: auto;
         }
 
         .cur-btn-chart {

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { api } from '@/lib/api'
+import { notifyExpensesChanged } from '@/lib/expensesBus'
 import type { Category, Currency, Expense } from '@/types/expense'
 
 interface Props {
@@ -48,6 +49,7 @@ export default function EditExpenseForm({ expense, shortId, categories }: Props)
         currency: form.currency,
         description: form.description.trim() || undefined,
       })
+      notifyExpensesChanged()
       router.push('/dashboard')
       router.refresh()
     } catch (err) {

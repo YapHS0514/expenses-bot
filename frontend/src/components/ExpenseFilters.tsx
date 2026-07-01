@@ -1,29 +1,64 @@
-'use client'
+"use client";
 
-import type { Filters } from '@/types/expense'
+import type { Filters } from "@/types/expense";
 
 interface Props {
-  filters: Filters
-  onChange: (f: Filters) => void
-  categories: string[]
+  filters: Filters;
+  onChange: (f: Filters) => void;
+  categories: string[];
+  defaultFilters?: Filters;
 }
 
-export default function ExpenseFilters({ filters, onChange, categories }: Props) {
+export default function ExpenseFilters({
+  filters,
+  onChange,
+  categories,
+  defaultFilters,
+}: Props) {
+  const defaults = defaultFilters ?? {
+    category: "",
+    currency: "",
+    from_date: "",
+    to_date: "",
+  };
+
   function set(partial: Partial<Filters>) {
-    onChange({ ...filters, ...partial })
+    onChange({ ...filters, ...partial });
   }
 
   function clear() {
-    onChange({ category: '', currency: '', from_date: '', to_date: '' })
+    onChange(defaults);
   }
 
-  const hasFilters = !!(filters.category || filters.currency || filters.from_date || filters.to_date)
+  const hasFilters =
+    filters.category !== (defaults.category ?? "") ||
+    filters.currency !== (defaults.currency ?? "") ||
+    filters.from_date !== (defaults.from_date ?? "") ||
+    filters.to_date !== (defaults.to_date ?? "");
 
   return (
     <div className="filters">
       <div className="filters-row">
+        <input
+          type="date"
+          value={filters.from_date ?? ""}
+          onChange={(e) => set({ from_date: e.target.value })}
+          className="filter-date"
+          aria-label="From date"
+          style={{ width: "auto" }}
+        />
+        <span className="filter-date-sep">–</span>
+        <input
+          type="date"
+          value={filters.to_date ?? ""}
+          onChange={(e) => set({ to_date: e.target.value })}
+          className="filter-date"
+          aria-label="To date"
+          style={{ width: "auto" }}
+        />
+
         <select
-          value={filters.category ?? ''}
+          value={filters.category ?? ""}
           onChange={(e) => set({ category: e.target.value })}
           className="filter-select"
           aria-label="Filter by category"
@@ -37,34 +72,16 @@ export default function ExpenseFilters({ filters, onChange, categories }: Props)
         </select>
 
         <div className="currency-toggle">
-          {(['', 'SGD', 'MYR'] as const).map((cur) => (
+          {(["", "SGD", "MYR"] as const).map((cur) => (
             <button
               key={cur}
-              onClick={() => set({ currency: cur as Filters['currency'] })}
-              className={`cur-btn${filters.currency === cur ? ' cur-active' : ''}`}
+              onClick={() => set({ currency: cur as Filters["currency"] })}
+              className={`cur-btn${filters.currency === cur ? " cur-active" : ""}`}
             >
-              {cur || 'ALL'}
+              {cur || "ALL"}
             </button>
           ))}
         </div>
-
-        <input
-          type="date"
-          value={filters.from_date ?? ''}
-          onChange={(e) => set({ from_date: e.target.value })}
-          className="filter-date"
-          aria-label="From date"
-          style={{ width: 'auto' }}
-        />
-        <span className="filter-date-sep">–</span>
-        <input
-          type="date"
-          value={filters.to_date ?? ''}
-          onChange={(e) => set({ to_date: e.target.value })}
-          className="filter-date"
-          aria-label="To date"
-          style={{ width: 'auto' }}
-        />
 
         {hasFilters && (
           <button onClick={clear} className="btn btn-ghost filter-clear">
@@ -113,6 +130,7 @@ export default function ExpenseFilters({ filters, onChange, categories }: Props)
           border: 1px solid var(--border);
           border-radius: 4px;
           overflow: hidden;
+          margin-left:auto
         }
         .cur-btn {
           padding: 0.4375rem 0.875rem;
@@ -143,5 +161,5 @@ export default function ExpenseFilters({ filters, onChange, categories }: Props)
         }
       `}</style>
     </div>
-  )
+  );
 }

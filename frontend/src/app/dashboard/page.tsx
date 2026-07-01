@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api'
+import { subscribeExpensesChanged } from '@/lib/expensesBus'
 import { formatAmount } from '@/lib/utils'
 import ExpenseTable from '@/components/ExpenseTable'
 import ExpenseFilters from '@/components/ExpenseFilters'
@@ -11,26 +12,49 @@ import type { Expense, Filters } from '@/types/expense'
 
 const PAGE_SIZE = 50
 
+function getMonthStart(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
+}
+
+function getToday(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+const DEFAULT_FILTERS: Filters = {
+  category: '',
+  currency: '',
+  from_date: getMonthStart(),
+  to_date: getToday(),
+}
+
 export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<'analytics' | 'entries'>('analytics')
   const [expenses, setExpenses] = useState<Expense[]>([])
+  const [allCategories, setAllCategories] = useState<string[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState<string | null>(null)
-  const [filters, setFilters] = useState<Filters>({
-    category: '',
-    currency: '',
-    from_date: '',
-    to_date: '',
-  })
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
 
-  // Derive categories from current page's expenses only — resets naturally on filter change
-  const categories = useMemo(
-    () => [...new Set(expenses.map((e) => e.category))].sort(),
-    [expenses]
-  )
+  // Fetch available categories from actual entries (ignoring the category filter so
+  // the dropdown always shows what's actually in the DB for the current date/currency scope).
+  useEffect(() => {
+    api.expenses.list({
+      currency: filters.currency || undefined,
+      from_date: filters.from_date || undefined,
+      to_date: filters.to_date || undefined,
+      limit: 500,
+    })
+      .then((data) => {
+        const cats = [...new Set(data.items.map((e) => e.category))].sort()
+        setAllCategories(cats)
+      })
+      .catch(() => {})
+  }, [filters.currency, filters.from_date, filters.to_date])
 
   const fetchExpenses = useCallback(async (f: Filters, pg: number) => {
     setLoading(true)
@@ -55,6 +79,10 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchExpenses(filters, page)
+  }, [filters, page, fetchExpenses])
+
+  useEffect(() => {
+    return subscribeExpensesChanged(() => fetchExpenses(filters, page))
   }, [filters, page, fetchExpenses])
 
   function handleFilterChange(f: Filters) {
@@ -140,7 +168,7 @@ export default function DashboardPage() {
 
       {activeTab === 'entries' && (
         <>
-          <ExpenseFilters filters={filters} onChange={handleFilterChange} categories={categories} />
+          <ExpenseFilters filters={filters} onChange={handleFilterChange} categories={allCategories} defaultFilters={DEFAULT_FILTERS} />
 
           {error && <div className="dash-error">{error}</div>}
 
