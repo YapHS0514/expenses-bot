@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Optional
 
@@ -66,7 +66,11 @@ async def list_expenses(
         if from_date:
             q = q.gte("created_at", from_date)
         if to_date:
-            q = q.lte("created_at", to_date)
+            # to_date is a bare date (e.g. "2026-06-19"), which Postgres reads as
+            # midnight UTC — comparing with lte excludes anything created later
+            # that same day. Compare against the start of the next day instead.
+            to_date_exclusive = (datetime.fromisoformat(to_date) + timedelta(days=1)).date().isoformat()
+            q = q.lt("created_at", to_date_exclusive)
         q = q.order("created_at", desc=True)
         q = q.range(offset, offset + limit - 1)
         return q.execute()
