@@ -8,10 +8,16 @@ export function generateCsrfToken(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+function normalizeOrigin(o: string): string {
+  // Strip trailing slashes — browser Origin header never has one, but
+  // pasted env values often do.
+  return o.trim().replace(/\/+$/, '')
+}
+
 function allowedOrigins(): Set<string> {
   const raw = process.env.APP_ORIGIN ?? ''
   const set = new Set<string>()
-  raw.split(',').map((s) => s.trim()).filter(Boolean).forEach((o) => set.add(o))
+  raw.split(',').map(normalizeOrigin).filter(Boolean).forEach((o) => set.add(o))
   if (process.env.NODE_ENV !== 'production') {
     set.add('http://localhost:3000')
   }
