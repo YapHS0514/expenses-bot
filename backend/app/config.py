@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     supabase_url: str
     supabase_service_role_key: str
+    supabase_anon_key: str
     telegram_bot_token: str
     telegram_webhook_secret: str
 

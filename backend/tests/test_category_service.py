@@ -11,6 +11,7 @@ from app.services import category_service
 from app.services.category_service import CategoryExistsError
 
 BASE = "app.services.category_service"
+USER_ID = "00000000-0000-0000-0000-000000000001"
 
 
 def _make_client(execute_return=None, execute_side_effect=None):
@@ -41,10 +42,11 @@ async def test_list_categories_returns_sorted_items():
     client = _make_client(execute_return=response)
 
     with patch(f"{BASE}.get_supabase", return_value=client):
-        result = await category_service.list_categories()
+        result = await category_service.list_categories(USER_ID)
 
     assert [c.name for c in result] == ["facial", "food"]
     client.table.assert_called_with("categories")
+    client.table.return_value.eq.assert_any_call("user_id", USER_ID)
 
 
 async def test_list_categories_empty():
@@ -52,7 +54,7 @@ async def test_list_categories_empty():
     client = _make_client(execute_return=response)
 
     with patch(f"{BASE}.get_supabase", return_value=client):
-        result = await category_service.list_categories()
+        result = await category_service.list_categories(USER_ID)
 
     assert result == []
 
@@ -64,7 +66,7 @@ async def test_category_exists_true():
     client = _make_client(execute_return=response)
 
     with patch(f"{BASE}.get_supabase", return_value=client):
-        assert await category_service.category_exists("Food") is True
+        assert await category_service.category_exists(USER_ID, "Food") is True
 
 
 async def test_category_exists_false():
@@ -72,7 +74,7 @@ async def test_category_exists_false():
     client = _make_client(execute_return=response)
 
     with patch(f"{BASE}.get_supabase", return_value=client):
-        assert await category_service.category_exists("nonexistent") is False
+        assert await category_service.category_exists(USER_ID, "nonexistent") is False
 
 
 async def test_category_exists_is_case_insensitive():
@@ -80,10 +82,11 @@ async def test_category_exists_is_case_insensitive():
     client = _make_client(execute_return=response)
 
     with patch(f"{BASE}.get_supabase", return_value=client):
-        assert await category_service.category_exists("FOOD") is True
+        assert await category_service.category_exists(USER_ID, "FOOD") is True
 
     table = client.table.return_value
-    # exact match against the lower-cased/stripped name (names are normalized on write)
+    # Last .eq call is the normalized name filter; user_id filter was earlier.
+    table.eq.assert_any_call("user_id", USER_ID)
     table.eq.assert_called_with("name", "food")
 
 
@@ -95,7 +98,7 @@ async def test_create_category_success():
     client = _make_client(execute_side_effect=[exists_response, insert_response])
 
     with patch(f"{BASE}.get_supabase", return_value=client):
-        result = await category_service.create_category("  Drinks  ")
+        result = await category_service.create_category(USER_ID, "  Drinks  ")
 
     assert result.name == "drinks"
 
@@ -106,7 +109,7 @@ async def test_create_category_duplicate_raises():
 
     with patch(f"{BASE}.get_supabase", return_value=client):
         with pytest.raises(CategoryExistsError):
-            await category_service.create_category("food")
+            await category_service.create_category(USER_ID, "food")
 
 
 async def test_create_category_normalizes_name():
@@ -115,10 +118,10 @@ async def test_create_category_normalizes_name():
     client = _make_client(execute_side_effect=[exists_response, insert_response])
 
     with patch(f"{BASE}.get_supabase", return_value=client):
-        await category_service.create_category("DRINKS")
+        await category_service.create_category(USER_ID, "DRINKS")
 
     table = client.table.return_value
-    table.insert.assert_called_with({"name": "drinks"})
+    table.insert.assert_called_with({"user_id": USER_ID, "name": "drinks"})
 
 
 # ── delete_category ───────────────────────────────────────────────────────────
@@ -128,7 +131,7 @@ async def test_delete_category_success():
     client = _make_client(execute_return=response)
 
     with patch(f"{BASE}.get_supabase", return_value=client):
-        assert await category_service.delete_category("drinks") is True
+        assert await category_service.delete_category(USER_ID, "drinks") is True
 
 
 async def test_delete_category_not_found():
@@ -136,7 +139,7 @@ async def test_delete_category_not_found():
     client = _make_client(execute_return=response)
 
     with patch(f"{BASE}.get_supabase", return_value=client):
-        assert await category_service.delete_category("bogus") is False
+        assert await category_service.delete_category(USER_ID, "bogus") is False
 
 
 async def test_delete_category_is_case_insensitive():
@@ -144,7 +147,8 @@ async def test_delete_category_is_case_insensitive():
     client = _make_client(execute_return=response)
 
     with patch(f"{BASE}.get_supabase", return_value=client):
-        assert await category_service.delete_category("DRINKS") is True
+        assert await category_service.delete_category(USER_ID, "DRINKS") is True
 
     table = client.table.return_value
+    table.eq.assert_any_call("user_id", USER_ID)
     table.eq.assert_called_with("name", "drinks")

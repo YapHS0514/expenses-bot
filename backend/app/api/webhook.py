@@ -58,7 +58,12 @@ async def telegram_webhook(
         chat_id = message.chat.id
         telegram_user_id = message.from_.id if message.from_ else 0
 
-        reply_text = await telegram_parser.handle_update(text, telegram_user_id)
+        user_id = await telegram_parser.resolve_user_id_from_telegram(telegram_user_id)
+        if user_id is None:
+            await _send_message(settings.telegram_bot_token, chat_id, telegram_parser.NOT_LINKED_TEXT)
+            return {"ok": True}
+
+        reply_text = await telegram_parser.handle_update(text, telegram_user_id, user_id)
         await _send_message(settings.telegram_bot_token, chat_id, reply_text)
     except Exception as exc:
         print(f"[webhook] unhandled error: {exc}", file=sys.stderr)

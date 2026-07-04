@@ -1,7 +1,7 @@
 import asyncio
 import re
-import sys
 from decimal import Decimal, InvalidOperation
+from typing import Optional
 
 from app.database import get_supabase
 from app.models.expense import ExpenseCreate, ExpenseUpdate
@@ -38,6 +38,11 @@ Categories:
 
 Current currency shown in each logged entry."""
 
+NOT_LINKED_TEXT = (
+    "🔗 Your Telegram account isn't linked yet.\n\n"
+    "Open the web app, sign in, and link this Telegram account from Settings."
+)
+
 RESERVED_COMMANDS = {
     "change_currency",
     "remove",
@@ -57,18 +62,31 @@ EDIT_RE = re.compile(r"^\/edit\s+uuid=([a-fA-F0-9\-]+)(.*)?$", re.IGNORECASE | r
 ADDCATEGORY_RE = re.compile(r"^\/addcategory\s+([a-zA-Z][a-zA-Z0-9_]*)\s*$", re.IGNORECASE)
 DELCATEGORY_RE = re.compile(r"^\/delcategory\s+([a-zA-Z][a-zA-Z0-9_]*)\s*$", re.IGNORECASE)
 
-# Non-space key=value pairs; desc= captured separately to support spaces
 KV_RE = re.compile(r"(\w+)=([^\s]+)")
-# desc= captures everything to end-of-string or until another known key= follows
 DESC_RE = re.compile(r"\bdesc=(.+?)(?=\s+(?:category|amount|currency)=|\Z)", re.DOTALL)
 
 
-async def get_user_currency(telegram_user_id: int) -> str:
+async def resolve_user_id_from_telegram(telegram_user_id: int) -> Optional[str]:
+    """Look up the linked Supabase user_id for a Telegram user, or None if unlinked."""
+    client = get_supabase()
+    response = await asyncio.to_thread(
+        lambda: client.table("telegram_links")
+        .select("user_id")
+        .eq("telegram_user_id", telegram_user_id)
+        .limit(1)
+        .execute()
+    )
+    if response.data:
+        return response.data[0]["user_id"]
+    return None
+
+
+async def get_user_currency(user_id: str) -> str:
     client = get_supabase()
     response = await asyncio.to_thread(
         lambda: client.table("user_settings")
         .select("default_currency")
-        .eq("telegram_user_id", telegram_user_id)
+        .eq("user_id", user_id)
         .limit(1)
         .execute()
     )
@@ -77,33 +95,33 @@ async def get_user_currency(telegram_user_id: int) -> str:
     return "SGD"
 
 
-async def toggle_currency(telegram_user_id: int) -> str:
-    current = await get_user_currency(telegram_user_id)
+async def toggle_currency(user_id: str) -> str:
+    current = await get_user_currency(user_id)
     new_currency = "MYR" if current == "SGD" else "SGD"
     client = get_supabase()
     await asyncio.to_thread(
         lambda: client.table("user_settings")
         .upsert(
-            {"telegram_user_id": telegram_user_id, "default_currency": new_currency},
-            on_conflict="telegram_user_id",
+            {"user_id": user_id, "default_currency": new_currency},
+            on_conflict="user_id",
         )
         .execute()
     )
     return new_currency
 
 
-async def _handle_remove(text: str) -> str:
+async def _handle_remove(user_id: str, text: str) -> str:
     match = REMOVE_RE.match(text)
     if not match:
         return "Usage: /remove uuid=a3f7c2b1"
     short_id = match.group(1)
-    deleted = await soft_delete_expense(short_id)
+    deleted = await soft_delete_expense(user_id, short_id)
     if deleted:
         return f"✅ Expense <code>{short_id}</code> deleted."
     return f"❌ No expense found with id <code>{short_id}</code>."
 
 
-async def _handle_edit(text: str) -> str:
+async def _handle_edit(user_id: str, text: str) -> str:
     match = EDIT_RE.match(text)
     if not match:
         return "Usage: /edit uuid=a3f7c2b1"
@@ -111,7 +129,6 @@ async def _handle_edit(text: str) -> str:
     short_id = match.group(1)
     rest = (match.group(2) or "").strip()
 
-    # Extract desc (may contain spaces) before parsing other key=value pairs
     desc_match = DESC_RE.search(rest)
     desc_value = desc_match.group(1).strip() if desc_match else None
     rest_for_kv = rest[:desc_match.start()] + rest[desc_match.end():] if desc_match else rest
@@ -122,7 +139,7 @@ async def _handle_edit(text: str) -> str:
         kv_pairs["desc"] = desc_value
 
     if not kv_pairs:
-        expense = await get_by_short_id(short_id)
+        expense = await get_by_short_id(user_id, short_id)
         if expense is None:
             return f"❌ No expense found with id <code>{short_id}</code>."
         lines = [
@@ -158,7 +175,7 @@ async def _handle_edit(text: str) -> str:
 
     expense_update = ExpenseUpdate(**update_data)
     try:
-        updated = await update_expense(short_id, expense_update)
+        updated = await update_expense(user_id, short_id, expense_update)
     except UnknownCategoryError as exc:
         return f"❌ {exc}. Send /categories to see valid options."
     if updated is None:
@@ -174,8 +191,8 @@ async def _handle_edit(text: str) -> str:
     return "\n".join(lines)
 
 
-async def _handle_list_categories() -> str:
-    categories = await list_categories()
+async def _handle_list_categories(user_id: str) -> str:
+    categories = await list_categories(user_id)
     if not categories:
         return "📂 No categories configured yet. Use /addcategory <name> to add one."
     lines = ["📂 Categories:"]
@@ -183,38 +200,42 @@ async def _handle_list_categories() -> str:
     return "\n".join(lines)
 
 
-async def _handle_add_category(text: str) -> str:
+async def _handle_add_category(user_id: str, text: str) -> str:
     match = ADDCATEGORY_RE.match(text)
     if not match:
         return "Usage: /addcategory drinks"
     name = match.group(1).lower()
     try:
-        category = await create_category(name)
+        category = await create_category(user_id, name)
     except CategoryExistsError:
         return f"❌ Category '{name}' already exists."
     return f"✅ Category '{category.name}' added."
 
 
-async def _handle_del_category(text: str) -> str:
+async def _handle_del_category(user_id: str, text: str) -> str:
     match = DELCATEGORY_RE.match(text)
     if not match:
         return "Usage: /delcategory drinks"
     name = match.group(1).lower()
-    deleted = await delete_category(name)
+    deleted = await delete_category(user_id, name)
     if deleted:
         return f"✅ Category '{name}' removed."
     return f"❌ No category found with name '{name}'."
 
 
 async def _handle_expense(
-    category: str, amount_str: str, description: str | None, telegram_user_id: int
+    user_id: str,
+    category: str,
+    amount_str: str,
+    description: str | None,
+    telegram_user_id: int,
 ) -> str:
     try:
         amount = Decimal(amount_str)
     except InvalidOperation:
         return f"❌ Invalid amount: {amount_str}"
 
-    currency = await get_user_currency(telegram_user_id)
+    currency = await get_user_currency(user_id)
     data = ExpenseCreate(
         category=category.lower(),
         amount=amount,
@@ -224,7 +245,7 @@ async def _handle_expense(
         telegram_user_id=telegram_user_id,
     )
     try:
-        expense = await create_expense(data)
+        expense = await create_expense(user_id, data)
     except UnknownCategoryError as exc:
         return f"❌ {exc}. Send /categories to see valid options."
     short_id = expense.id[:8]
@@ -234,7 +255,7 @@ async def _handle_expense(
     return f"✅ Logged ${amount} {currency} in {category.upper()} [{short_id}]"
 
 
-async def handle_update(text: str, telegram_user_id: int) -> str:
+async def handle_update(text: str, telegram_user_id: int, user_id: str) -> str:
     if not text:
         return HELP_TEXT
 
@@ -244,29 +265,30 @@ async def handle_update(text: str, telegram_user_id: int) -> str:
         return HELP_TEXT
 
     if text.startswith("/change_currency"):
-        new_currency = await toggle_currency(telegram_user_id)
+        new_currency = await toggle_currency(user_id)
         return f"Currency changed to {new_currency} 🌏"
 
     if text.startswith("/remove"):
-        return await _handle_remove(text)
+        return await _handle_remove(user_id, text)
 
     if text.startswith("/edit"):
-        return await _handle_edit(text)
+        return await _handle_edit(user_id, text)
 
     if text.startswith("/categories"):
-        return await _handle_list_categories()
+        return await _handle_list_categories(user_id)
 
     if text.startswith("/addcategory"):
-        return await _handle_add_category(text)
+        return await _handle_add_category(user_id, text)
 
     if text.startswith("/delcategory"):
-        return await _handle_del_category(text)
+        return await _handle_del_category(user_id, text)
 
     match = EXPENSE_RE.match(text)
     if match:
         cmd_word = match.group(1).lower()
         if cmd_word not in RESERVED_COMMANDS:
             return await _handle_expense(
+                user_id=user_id,
                 category=match.group(1),
                 amount_str=match.group(2),
                 description=match.group(3),

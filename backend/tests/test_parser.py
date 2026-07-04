@@ -15,6 +15,7 @@ from tests.conftest import make_category, make_expense
 
 BASE = "app.services.telegram_parser"
 USER_ID = 99999
+USER_UUID = "00000000-0000-0000-0000-000000000001"
 
 
 async def parse(text: str, uid: int = USER_ID, currency: str = "SGD") -> str:
@@ -36,7 +37,7 @@ async def parse(text: str, uid: int = USER_ID, currency: str = "SGD") -> str:
         patch(f"{BASE}.create_category", AsyncMock(return_value=make_category(name="drinks"))),
         patch(f"{BASE}.delete_category", AsyncMock(return_value=True)),
     ):
-        return await handle_update(text, uid)
+        return await handle_update(text, uid, USER_UUID)
 
 
 # ── Expense logging ────────────────────────────────────────────────────────────
@@ -116,7 +117,7 @@ async def test_remove_not_found():
         patch(f"{BASE}.get_by_short_id", AsyncMock(return_value=None)),
         patch(f"{BASE}.update_expense", AsyncMock(return_value=None)),
     ):
-        reply = await handle_update("/remove uuid=deadbeef", USER_ID)
+        reply = await handle_update("/remove uuid=deadbeef", USER_ID, USER_UUID)
     assert "not found" in reply.lower() or "❌" in reply
 
 
@@ -146,7 +147,7 @@ async def test_edit_view_not_found():
         patch(f"{BASE}.soft_delete_expense", AsyncMock(return_value=False)),
         patch(f"{BASE}.update_expense", AsyncMock(return_value=None)),
     ):
-        reply = await handle_update("/edit uuid=deadbeef", USER_ID)
+        reply = await handle_update("/edit uuid=deadbeef", USER_ID, USER_UUID)
     assert "not found" in reply.lower() or "❌" in reply
 
 
@@ -169,7 +170,7 @@ async def test_edit_update_desc_with_spaces():
     from app.services.telegram_parser import handle_update
     captured = {}
 
-    async def mock_update(short_id, data):
+    async def mock_update(user_id, short_id, data):
         captured["data"] = data
         exp = make_expense(description="chicken rice")
         return exp
@@ -182,7 +183,7 @@ async def test_edit_update_desc_with_spaces():
         patch(f"{BASE}.get_by_short_id", AsyncMock(return_value=make_expense())),
         patch(f"{BASE}.soft_delete_expense", AsyncMock(return_value=True)),
     ):
-        await handle_update("/edit uuid=a3f7c2b1 desc=chicken rice", USER_ID)
+        await handle_update("/edit uuid=a3f7c2b1 desc=chicken rice", USER_ID, USER_UUID)
 
     assert captured["data"].description == "chicken rice"
 
@@ -287,7 +288,7 @@ async def test_categories_empty_list():
         patch(f"{BASE}.create_category", AsyncMock(return_value=make_category())),
         patch(f"{BASE}.delete_category", AsyncMock(return_value=True)),
     ):
-        reply = await handle_update("/categories", USER_ID)
+        reply = await handle_update("/categories", USER_ID, USER_UUID)
     assert "no categories" in reply.lower()
 
 
@@ -311,7 +312,7 @@ async def test_addcategory_duplicate():
         patch(f"{BASE}.list_categories", AsyncMock(return_value=[])),
         patch(f"{BASE}.delete_category", AsyncMock(return_value=True)),
     ):
-        reply = await handle_update("/addcategory food", USER_ID)
+        reply = await handle_update("/addcategory food", USER_ID, USER_UUID)
     assert "❌" in reply
     assert "already exists" in reply.lower()
 
@@ -340,7 +341,7 @@ async def test_delcategory_not_found():
         patch(f"{BASE}.list_categories", AsyncMock(return_value=[])),
         patch(f"{BASE}.create_category", AsyncMock(return_value=make_category())),
     ):
-        reply = await handle_update("/delcategory bogus", USER_ID)
+        reply = await handle_update("/delcategory bogus", USER_ID, USER_UUID)
     assert "❌" in reply
     assert "not found" in reply.lower() or "no category" in reply.lower()
 
@@ -367,7 +368,7 @@ async def test_unknown_category_rejected_on_log():
         patch(f"{BASE}.create_category", AsyncMock(return_value=make_category())),
         patch(f"{BASE}.delete_category", AsyncMock(return_value=True)),
     ):
-        reply = await handle_update("/fod 5.90", USER_ID)
+        reply = await handle_update("/fod 5.90", USER_ID, USER_UUID)
 
     assert "❌" in reply
     assert "unknown category" in reply.lower()
@@ -390,7 +391,7 @@ async def test_unknown_category_rejected_on_edit():
         patch(f"{BASE}.create_category", AsyncMock(return_value=make_category())),
         patch(f"{BASE}.delete_category", AsyncMock(return_value=True)),
     ):
-        reply = await handle_update("/edit uuid=a3f7c2b1 category=fod", USER_ID)
+        reply = await handle_update("/edit uuid=a3f7c2b1 category=fod", USER_ID, USER_UUID)
 
     assert "❌" in reply
     assert "unknown category" in reply.lower()

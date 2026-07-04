@@ -27,12 +27,13 @@ def _row_to_response(row: dict) -> ExpenseResponse:
     )
 
 
-async def create_expense(data: ExpenseCreate) -> ExpenseResponse:
-    if not await category_exists(data.category):
+async def create_expense(user_id: str, data: ExpenseCreate) -> ExpenseResponse:
+    if not await category_exists(user_id, data.category):
         raise UnknownCategoryError(f"Unknown category '{data.category}'")
 
     client = get_supabase()
     payload = {
+        "user_id": user_id,
         "category": data.category,
         "amount": float(data.amount),
         "currency": data.currency,
@@ -47,6 +48,7 @@ async def create_expense(data: ExpenseCreate) -> ExpenseResponse:
 
 
 async def list_expenses(
+    user_id: str,
     category: Optional[str] = None,
     currency: Optional[str] = None,
     from_date: Optional[str] = None,
@@ -58,6 +60,7 @@ async def list_expenses(
 
     def _query():
         q = client.table("expenses").select("*", count="exact")
+        q = q.eq("user_id", user_id)
         q = q.is_("deleted_at", "null")
         if category:
             q = q.eq("category", category)
@@ -81,8 +84,8 @@ async def list_expenses(
     return rows, total
 
 
-async def get_by_short_id(short_id: str) -> Optional[ExpenseResponse]:
-    """Look up an expense by full UUID or 8-char prefix.
+async def get_by_short_id(user_id: str, short_id: str) -> Optional[ExpenseResponse]:
+    """Look up an expense by full UUID or 8-char prefix, scoped to user_id.
     Web API passes full UUIDs (36 chars); Telegram bot passes short prefixes (8 chars).
     """
     client = get_supabase()
@@ -92,6 +95,7 @@ async def get_by_short_id(short_id: str) -> Optional[ExpenseResponse]:
         response = await asyncio.to_thread(
             lambda: client.table("expenses")
             .select("*")
+            .eq("user_id", user_id)
             .eq("id", short_id)
             .is_("deleted_at", "null")
             .limit(1)
@@ -102,6 +106,7 @@ async def get_by_short_id(short_id: str) -> Optional[ExpenseResponse]:
         response = await asyncio.to_thread(
             lambda: client.table("expenses")
             .select("*")
+            .eq("user_id", user_id)
             .filter("id::text", "like", f"{short_id}%")
             .is_("deleted_at", "null")
             .limit(1)
@@ -113,10 +118,10 @@ async def get_by_short_id(short_id: str) -> Optional[ExpenseResponse]:
     return _row_to_response(response.data[0])
 
 
-async def update_expense(short_id: str, data: ExpenseUpdate) -> Optional[ExpenseResponse]:
+async def update_expense(user_id: str, short_id: str, data: ExpenseUpdate) -> Optional[ExpenseResponse]:
     update_payload: dict = {}
     if data.category is not None:
-        if not await category_exists(data.category):
+        if not await category_exists(user_id, data.category):
             raise UnknownCategoryError(f"Unknown category '{data.category}'")
         update_payload["category"] = data.category
     if data.amount is not None:
@@ -127,13 +132,13 @@ async def update_expense(short_id: str, data: ExpenseUpdate) -> Optional[Expense
         update_payload["description"] = data.description
 
     if not update_payload:
-        return await get_by_short_id(short_id)
+        return await get_by_short_id(user_id, short_id)
 
     client = get_supabase()
     is_full_uuid = len(short_id) == 36 and short_id.count("-") == 4
 
     def _do_update():
-        q = client.table("expenses").update(update_payload)
+        q = client.table("expenses").update(update_payload).eq("user_id", user_id)
         if is_full_uuid:
             q = q.eq("id", short_id)
         else:
@@ -146,12 +151,16 @@ async def update_expense(short_id: str, data: ExpenseUpdate) -> Optional[Expense
     return _row_to_response(response.data[0])
 
 
-async def soft_delete_expense(short_id: str) -> bool:
+async def soft_delete_expense(user_id: str, short_id: str) -> bool:
     client = get_supabase()
     is_full_uuid = len(short_id) == 36 and short_id.count("-") == 4
 
     def _do_delete():
-        q = client.table("expenses").update({"deleted_at": datetime.now(timezone.utc).isoformat()})
+        q = (
+            client.table("expenses")
+            .update({"deleted_at": datetime.now(timezone.utc).isoformat()})
+            .eq("user_id", user_id)
+        )
         if is_full_uuid:
             q = q.eq("id", short_id)
         else:

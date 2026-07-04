@@ -2,20 +2,20 @@
   "cookies": [
     {
       "name": "refresh_token",
-      "value": "jwapfemnshkh",
+      "value": "hrk3co5ikp6b",
       "domain": "localhost",
       "path": "/api/auth",
-      "expires": 1785471515.21,
+      "expires": 1785775277.22,
       "httpOnly": true,
       "secure": false,
       "sameSite": "Strict"
     },
     {
       "name": "access_token",
-      "value": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjVkZjRmODNlLThlNDgtNDEyMy04YzhhLTk0ZmFlMTQxNzZjMyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL3FrZ2Jwenp2anZyYmRmYWp5Y2xiLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiI5ZTVhMDM4MC1kM2Q4LTQ5MTMtYmZhNS00YzE4ZmE3MjVlMDciLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzgyODgzMTE0LCJpYXQiOjE3ODI4Nzk1MTQsImVtYWlsIjoicGxheXdyaWdodEBnbWFpbC5jb20iLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc4Mjg3OTUxNH1dLCJzZXNzaW9uX2lkIjoiYzcyNjJlNWMtYTc0Ny00YmJiLTg5NmItNzFiMzMxNDYzYTMwIiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.oodxEc5gV1xpJwk6nttncOihKpmUTMWICwpMtafsSw8Pjr19_hemR8Nv4lJ5lRolAKaEMvtNJwm9VrwFGi3gyg",
+      "value": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjVkZjRmODNlLThlNDgtNDEyMy04YzhhLTk0ZmFlMTQxNzZjMyIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL3FrZ2Jwenp2anZyYmRmYWp5Y2xiLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiI5ZTVhMDM4MC1kM2Q4LTQ5MTMtYmZhNS00YzE4ZmE3MjVlMDciLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzgzMTg2ODc5LCJpYXQiOjE3ODMxODMyNzksImVtYWlsIjoicGxheXdyaWdodEBnbWFpbC5jb20iLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc4MzE4MzI3OH1dLCJzZXNzaW9uX2lkIjoiZjkyYzhlYmItMTY3MC00MTdjLTg2MmItMzJiMzdjNDg0NWU3IiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.mTJgQSOFPAjxMUaUHcR40KlzP2JbIQbu9_zXJ8nswEExt8-sPau03h_e3oHVKiDnuU9r2AamvFWxQYyrO3Husw",
       "domain": "localhost",
       "path": "/api",
-      "expires": 1782883114.21,
+      "expires": 1783186879.219,
       "httpOnly": true,
       "secure": false,
       "sameSite": "Strict"
@@ -25,17 +25,17 @@
       "value": "1",
       "domain": "localhost",
       "path": "/",
-      "expires": 1785471515.21,
+      "expires": 1785775277.22,
       "httpOnly": true,
       "secure": false,
       "sameSite": "Strict"
     },
     {
       "name": "csrf_token",
-      "value": "0d0196b08df068e9097ad464cc2e64aef905f69eb1d2d799a9e16379e3589599",
+      "value": "4024d997b5dd7886aea8f208d1f164b18b0df14672d2221467ce76268716fae7",
       "domain": "localhost",
       "path": "/",
-      "expires": 1785471515.21,
+      "expires": 1785775277.22,
       "httpOnly": false,
       "secure": false,
       "sameSite": "Strict"
