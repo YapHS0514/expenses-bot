@@ -124,8 +124,15 @@ export default function ExpenseCategoryChart() {
     const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0)
     const entryCount = expenses.length
     const topCategory = slices[0]?.category ?? '—'
-    const average = entryCount > 0 ? totalSpent / entryCount : 0
-    return { totalSpent, entryCount, topCategory, average }
+    // created_at is UTC ISO; compare as local calendar day so a 11pm-local
+    // entry doesn't get counted as "yesterday" (or next day) under UTC.
+    const today = getToday()
+    const spentToday = expenses.reduce((sum, e) => {
+      const d = new Date(e.created_at)
+      const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      return local === today ? sum + e.amount : sum
+    }, 0)
+    return { totalSpent, entryCount, topCategory, spentToday }
   }, [expenses, slices])
 
   // Reset hover state whenever the underlying data changes so a stale slice
@@ -190,7 +197,7 @@ export default function ExpenseCategoryChart() {
             <span className="summary-n">{stats.topCategory.toUpperCase()}</span> top category
           </span>
           <span className="summary-item">
-            <span className="summary-n">{formatAmount(stats.average, currency)}</span> avg / entry
+            <span className="summary-n">{formatAmount(stats.spentToday, currency)}</span> spent today
           </span>
         </div>
       )}

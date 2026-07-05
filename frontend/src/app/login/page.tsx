@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { announceLogin, useAuth } from '@/lib/auth/AuthProvider'
 import { AuthCard, AuthOrDivider, AuthSwitchLink, GoogleButton } from '@/components/auth/AuthCard'
+import { useRateLimitCountdown } from '@/lib/auth/useRateLimitCountdown'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -13,6 +14,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState('')
+  const rateLimit = useRateLimitCountdown()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -28,6 +30,9 @@ export default function LoginPage() {
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({}))
+      if (res.status === 429 && typeof data.retryAfterSeconds === 'number') {
+        rateLimit.start(data.retryAfterSeconds)
+      }
       setError(data.error ?? 'Sign in failed')
       setLoading(false)
       return
@@ -70,9 +75,18 @@ export default function LoginPage() {
           placeholder="••••••••"
           required
         />
-        {error && <p className="login-error">{error}</p>}
-        <button type="submit" className="btn btn-primary login-submit" disabled={loading}>
-          {loading ? 'Signing in…' : 'Sign in'}
+        {error && (
+          <p className="login-error">
+            {error}
+            {rateLimit.remaining > 0 && ` Try again in ${rateLimit.formatted}.`}
+          </p>
+        )}
+        <button
+          type="submit"
+          className="btn btn-primary login-submit"
+          disabled={loading || rateLimit.remaining > 0}
+        >
+          {loading ? 'Signing in…' : rateLimit.remaining > 0 ? `Wait ${rateLimit.formatted}` : 'Sign in'}
         </button>
       </form>
 

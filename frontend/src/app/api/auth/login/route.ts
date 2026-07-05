@@ -16,9 +16,13 @@ export async function POST(request: NextRequest) {
   const ip = getClientIp(request)
   const { success, reset } = await loginLimiter.limit(`${ip}:${email.toLowerCase()}`)
   if (!success) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((reset - Date.now()) / 1000))
     return NextResponse.json(
-      { error: 'Too many attempts. Try again later.' },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil((reset - Date.now()) / 1000)) } },
+      {
+        error: 'Too many attempts.',
+        retryAfterSeconds,
+      },
+      { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } },
     )
   }
 

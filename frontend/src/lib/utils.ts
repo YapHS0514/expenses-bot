@@ -11,3 +11,11 @@ export function formatDate(iso: string): string {
     year: '2-digit',
   })
 }
+
+export function formatTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString('en-SG', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  })
+}

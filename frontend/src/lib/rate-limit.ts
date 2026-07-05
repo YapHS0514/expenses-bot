@@ -27,6 +27,15 @@ export const refreshLimiter = new Ratelimit({
   analytics: false,
 })
 
+// Keyed on userId (not IP): stops brute-force of a single account's
+// current-password field even when the attacker rotates IPs.
+export const verifyPasswordLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(5, '15 m'),
+  prefix: 'rl:verify-pw',
+  analytics: false,
+})
+
 export function getClientIp(request: NextRequest): string {
   const fwd = request.headers.get('x-forwarded-for')
   if (fwd) return fwd.split(',')[0].trim()

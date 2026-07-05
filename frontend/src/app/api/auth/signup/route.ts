@@ -2,11 +2,8 @@ import { createClient } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
 import { setAuthCookies } from '@/lib/auth/cookies'
 import { generateCsrfToken, assertSameOrigin } from '@/lib/auth/csrf'
+import { validatePassword } from '@/lib/auth/password'
 import { signupLimiter, getClientIp } from '@/lib/rate-limit'
-
-// Mirror Supabase dashboard password policy so server rejects weak passwords
-// even if the client validator is bypassed.
-const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/
 
 export async function POST(request: NextRequest) {
   const originErr = assertSameOrigin(request)
@@ -16,19 +13,21 @@ export async function POST(request: NextRequest) {
   if (typeof email !== 'string' || typeof password !== 'string') {
     return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
   }
-  if (!PASSWORD_RE.test(password)) {
-    return NextResponse.json(
-      { error: 'Password must be 8+ chars with uppercase, lowercase, number, and symbol.' },
-      { status: 400 },
-    )
+  const pwError = validatePassword(password)
+  if (pwError) {
+    return NextResponse.json({ error: pwError }, { status: 400 })
   }
 
   const ip = getClientIp(request)
   const { success, reset } = await signupLimiter.limit(ip)
   if (!success) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((reset - Date.now()) / 1000))
     return NextResponse.json(
-      { error: 'Too many sign-ups from this network. Try again later.' },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil((reset - Date.now()) / 1000)) } },
+      {
+        error: 'Too many sign-ups from this network.',
+        retryAfterSeconds,
+      },
+      { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } },
     )
   }
 
@@ -46,6 +45,13 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 })
+  }
+
+  // Supabase returns a fake user with empty identities[] when the email is
+  // already registered (enumeration protection). Surface it as an explicit
+  // rejection instead of silently pretending to send a confirmation email.
+  if (data.user && (data.user.identities?.length ?? 0) === 0) {
+    return NextResponse.json({ error: 'This email already has an account.' }, { status: 409 })
   }
 
   if (!data.session) {

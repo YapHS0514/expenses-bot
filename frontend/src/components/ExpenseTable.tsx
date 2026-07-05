@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import type { Expense } from '@/types/expense'
-import { formatAmount, formatDate } from '@/lib/utils'
+import { formatAmount, formatDate, formatTime } from '@/lib/utils'
 
 interface Props {
   expenses: Expense[]
@@ -39,7 +39,10 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
             const shortId = exp.id.slice(0, 8)
             return (
               <tr key={exp.id} className="table-row">
-                <td className="col-date cell-date">{formatDate(exp.created_at)}</td>
+                <td className="col-date cell-date">
+                  <span className="cell-date-day">{formatDate(exp.created_at)}</span>
+                  <span className="cell-date-time">{formatTime(exp.created_at)}</span>
+                </td>
                 <td className="col-category">
                   <span className="category-chip">{exp.category.toUpperCase()}</span>
                 </td>
@@ -151,6 +154,16 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
           font-size: 0.75rem;
           color: var(--text-2);
           white-space: nowrap;
+        }
+        .cell-date-day {
+          display: block;
+        }
+        .cell-date-time {
+          display: block;
+          font-family: var(--font-jetbrains), monospace;
+          font-size: 0.6875rem;
+          color: var(--text-3);
+          margin-top: 1px;
         }
 
         .category-chip {
