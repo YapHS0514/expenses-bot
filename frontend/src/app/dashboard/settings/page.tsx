@@ -2,12 +2,82 @@
 
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { useAuth } from '@/lib/auth/AuthProvider'
+import { api } from '@/lib/api'
+import { formatCountdown } from '@/lib/auth/useRateLimitCountdown'
+
+const BOT_USERNAME = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? 'LedgerExpensesBot'
+
+type LinkStatus = { linked: boolean; telegram_user_id: number | null }
+type ActiveCode = { code: string; expiresAt: number }
 
 export default function SettingsPage() {
   const { email } = useAuth()
   const searchParams = useSearchParams()
   const updated = searchParams.get('updated') === '1'
+
+  const [status, setStatus] = useState<LinkStatus | null>(null)
+  const [statusError, setStatusError] = useState('')
+  const [activeCode, setActiveCode] = useState<ActiveCode | null>(null)
+  const [codeRemaining, setCodeRemaining] = useState(0)
+  const [generating, setGenerating] = useState(false)
+  const [unlinking, setUnlinking] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    api.settings.telegram
+      .linkStatus()
+      .then((s) => {
+        if (!cancelled) setStatus(s)
+      })
+      .catch((err: Error) => {
+        if (!cancelled) setStatusError(err.message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!activeCode) return
+    const tick = () => {
+      const secs = Math.max(0, Math.ceil((activeCode.expiresAt - Date.now()) / 1000))
+      setCodeRemaining(secs)
+      if (secs <= 0) setActiveCode(null)
+    }
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
+  }, [activeCode])
+
+  async function handleGenerateCode() {
+    setGenerating(true)
+    setStatusError('')
+    try {
+      const { code, expires_at } = await api.settings.telegram.generateCode()
+      setActiveCode({ code, expiresAt: new Date(expires_at).getTime() })
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : 'Failed to generate code')
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  async function handleUnlink() {
+    if (!confirm('Unlink your Telegram account? You can relink at any time.')) return
+    setUnlinking(true)
+    setStatusError('')
+    try {
+      await api.settings.telegram.unlink()
+      setStatus({ linked: false, telegram_user_id: null })
+      setActiveCode(null)
+    } catch (err) {
+      setStatusError(err instanceof Error ? err.message : 'Failed to unlink')
+    } finally {
+      setUnlinking(false)
+    }
+  }
 
   return (
     <div className="settings-page">
@@ -41,19 +111,61 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <section className="settings-card settings-card-muted">
+      <section className="settings-card">
         <h2 className="settings-h2">Integrations</h2>
-        <div className="settings-row settings-row-action">
-          <div>
-            <div className="settings-row-label">Link your Telegram</div>
+        {status === null && !statusError ? (
+          <div className="settings-row-hint">Loading…</div>
+        ) : status?.linked ? (
+          <div className="settings-row settings-row-action">
+            <div>
+              <div className="settings-row-label">Telegram</div>
+              <div className="settings-row-hint">
+                Linked to Telegram user <span className="settings-mono">{status.telegram_user_id}</span>.
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={handleUnlink}
+              disabled={unlinking}
+            >
+              {unlinking ? 'Unlinking…' : 'Unlink'}
+            </button>
+          </div>
+        ) : activeCode && codeRemaining > 0 ? (
+          <div className="settings-row">
+            <div className="settings-row-label">
+              Message <span className="settings-mono">@{BOT_USERNAME}</span> on Telegram:
+            </div>
+            <div className="tg-code-block">
+              <code className="tg-code">/link {activeCode.code}</code>
+              <span className="tg-code-info" title="Refresh this page once you receive 'Linked!' from the bot.">
+                <InfoIcon />
+              </span>
+            </div>
             <div className="settings-row-hint">
-              Coming soon. You&rsquo;ll be able to connect your Telegram account so the bot logs expenses under this account.
+              Expires in <span className="settings-mono">{formatCountdown(codeRemaining)}</span>. Refresh this page after the bot confirms.
             </div>
           </div>
-          <button type="button" className="btn btn-ghost" disabled>
-            Coming soon
-          </button>
-        </div>
+        ) : (
+          <div className="settings-row settings-row-action">
+            <div>
+              <div className="settings-row-label">Link your Telegram</div>
+              <div className="settings-row-hint">
+                Connect your Telegram account so the bot can log expenses under this account.
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={handleGenerateCode}
+              disabled={generating}
+            >
+              {generating ? 'Generating…' : 'Link Telegram'}
+            </button>
+          </div>
+        )}
+        {statusError && <div className="settings-error">{statusError}</div>}
       </section>
 
       <style>{`
@@ -143,11 +255,51 @@ export default function SettingsPage() {
           color: var(--text-3);
           line-height: 1.5;
         }
+        .tg-code-block {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          padding: 0.75rem 1rem;
+          background: var(--surface-2);
+          border: 1px solid var(--border);
+          border-radius: 6px;
+        }
+        .tg-code {
+          font-family: var(--font-jetbrains), monospace;
+          font-size: 0.9375rem;
+          color: var(--accent);
+          letter-spacing: 0.04em;
+          flex: 1;
+        }
+        .tg-code-info {
+          display: inline-flex;
+          align-items: center;
+          color: var(--text-3);
+          cursor: help;
+        }
+        .tg-code-info:hover { color: var(--text-1); }
+        .settings-error {
+          font-size: 0.8125rem;
+          color: var(--red);
+          background: var(--red-dim);
+          border-radius: 4px;
+          padding: 0.5rem 0.75rem;
+        }
         @media (max-width: 640px) {
           .settings-page { padding-inline: 1rem; }
           .settings-row-action { flex-direction: column; align-items: flex-start; }
         }
       `}</style>
     </div>
+  )
+}
+
+function InfoIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="16" x2="12" y2="12" />
+      <line x1="12" y1="8" x2="12.01" y2="8" />
+    </svg>
   )
 }

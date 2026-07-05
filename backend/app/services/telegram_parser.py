@@ -40,7 +40,9 @@ Current currency shown in each logged entry."""
 
 NOT_LINKED_TEXT = (
     "🔗 Your Telegram account isn't linked yet.\n\n"
-    "Open the web app, sign in, and link this Telegram account from Settings."
+    "1. Open the web app → Settings → Link Telegram\n"
+    "2. Generate a code (valid 15 min)\n"
+    "3. Send me: <code>/link YOUR_CODE</code>"
 )
 
 RESERVED_COMMANDS = {

@@ -8,6 +8,9 @@ class Settings(BaseSettings):
     supabase_anon_key: str
     telegram_bot_token: str
     telegram_webhook_secret: str
+    # Public @-handle of the shared bot, e.g. "LedgerExpensesBot".
+    # Shown to users in link-flow instructions. No leading @.
+    telegram_bot_username: str = "LedgerExpensesBot"
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 

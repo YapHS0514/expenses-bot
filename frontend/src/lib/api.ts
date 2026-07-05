@@ -87,4 +87,23 @@ export const api = {
       return apiFetch<null>(`/categories/${name}`, { method: 'DELETE' })
     },
   },
+
+  settings: {
+    telegram: {
+      linkStatus() {
+        return apiFetch<{ linked: boolean; telegram_user_id: number | null }>(
+          '/settings/telegram/link-status',
+        )
+      },
+      generateCode() {
+        return apiFetch<{ code: string; expires_at: string }>(
+          '/settings/telegram/link-code',
+          { method: 'POST' },
+        )
+      },
+      unlink() {
+        return apiFetch<null>('/settings/telegram/link', { method: 'DELETE' })
+      },
+    },
+  },
 }
