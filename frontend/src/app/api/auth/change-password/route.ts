@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { ACCESS_COOKIE, REFRESH_COOKIE } from '@/lib/auth/cookies'
 import { guardMutation } from '@/lib/auth/csrf'
 import { validatePassword } from '@/lib/auth/password'
+import { passwordMatchesCurrent } from '@/lib/auth/passwordProbe'
 import { verifyReauthToken } from '@/lib/auth/reauth'
 
 export async function POST(request: NextRequest) {
@@ -22,10 +23,11 @@ export async function POST(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
   )
   const { data: userData, error: userErr } = await supabase.auth.getUser(accessToken)
-  if (userErr || !userData.user) {
+  if (userErr || !userData.user?.email) {
     return NextResponse.json({ error: 'Invalid session' }, { status: 401 })
   }
   const userId = userData.user.id
+  const userEmail = userData.user.email
 
   const { reauthToken, newPassword } = await request.json()
   if (typeof reauthToken !== 'string' || typeof newPassword !== 'string') {
@@ -39,6 +41,13 @@ export async function POST(request: NextRequest) {
   const pwError = validatePassword(newPassword)
   if (pwError) {
     return NextResponse.json({ error: pwError }, { status: 400 })
+  }
+
+  if (await passwordMatchesCurrent(userEmail, newPassword)) {
+    return NextResponse.json(
+      { error: 'New password must be different from your current password.' },
+      { status: 400 },
+    )
   }
 
   // updateUser reads the session from the JS client's internal auth

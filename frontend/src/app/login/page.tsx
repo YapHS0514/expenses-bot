@@ -1,13 +1,16 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { announceLogin, useAuth } from '@/lib/auth/AuthProvider'
 import { AuthCard, AuthOrDivider, AuthSwitchLink, GoogleButton } from '@/components/auth/AuthCard'
 import { useRateLimitCountdown } from '@/lib/auth/useRateLimitCountdown'
 
 export default function LoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const resetFlash = searchParams.get('reset') === '1'
   const { refresh } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -51,6 +54,10 @@ export default function LoginPage() {
 
   return (
     <AuthCard>
+      {resetFlash && (
+        <p className="login-flash">Password updated. Sign in with your new password.</p>
+      )}
+
       <GoogleButton loading={googleLoading} disabled={loading} onClick={handleGoogleSignIn} />
 
       <AuthOrDivider />
@@ -66,7 +73,10 @@ export default function LoginPage() {
           required
           autoFocus
         />
-        <label className="login-label" htmlFor="password">Password</label>
+        <div className="login-label-row">
+          <label className="login-label" htmlFor="password">Password</label>
+          <Link href="/forgot-password" className="login-forgot-link">Forgot password?</Link>
+        </div>
         <input
           id="password"
           type="password"
@@ -91,6 +101,32 @@ export default function LoginPage() {
       </form>
 
       <AuthSwitchLink href="/signup" prompt="Don't have an account?" linkText="Create one" />
+
+      <style>{`
+        .login-flash {
+          font-size: 0.8125rem;
+          color: var(--sgd);
+          background: rgba(34, 197, 94, 0.08);
+          border: 1px solid rgba(34, 197, 94, 0.2);
+          border-radius: 4px;
+          padding: 0.625rem 0.875rem;
+          margin: 0;
+        }
+        .login-label-row {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 0.75rem;
+        }
+        .login-forgot-link {
+          font-size: 0.6875rem;
+          color: var(--text-3);
+          text-decoration: none;
+          letter-spacing: 0.02em;
+          transition: color 0.15s ease;
+        }
+        .login-forgot-link:hover { color: var(--accent); }
+      `}</style>
     </AuthCard>
   )
 }

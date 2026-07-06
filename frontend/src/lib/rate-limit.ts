@@ -36,6 +36,16 @@ export const verifyPasswordLimiter = new Ratelimit({
   analytics: false,
 })
 
+// IP-keyed: guards Supabase's outbound email quota from someone spamming
+// the reset endpoint. Enumeration isn't the risk here (we always return
+// 200) — cost is. 3/hour matches signup.
+export const forgotPasswordLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(3, '1 h'),
+  prefix: 'rl:forgot-pw',
+  analytics: false,
+})
+
 export function getClientIp(request: NextRequest): string {
   const fwd = request.headers.get('x-forwarded-for')
   if (fwd) return fwd.split(',')[0].trim()

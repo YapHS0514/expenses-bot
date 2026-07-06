@@ -14,7 +14,7 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-const PUBLIC_ROUTES = new Set(['/login', '/signup'])
+const PUBLIC_ROUTES = new Set(['/login', '/signup', '/forgot-password', '/reset-password', '/auth/callback'])
 
 // Coordinate logout across tabs so a session ended in one tab clears state everywhere.
 const AUTH_CHANNEL = 'auth'

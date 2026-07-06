@@ -51,7 +51,10 @@ export async function POST(request: NextRequest) {
   // already registered (enumeration protection). Surface it as an explicit
   // rejection instead of silently pretending to send a confirmation email.
   if (data.user && (data.user.identities?.length ?? 0) === 0) {
-    return NextResponse.json({ error: 'This email already has an account.' }, { status: 409 })
+    return NextResponse.json(
+      { error: 'This email already has an account.', reason: 'email_exists' },
+      { status: 409 },
+    )
   }
 
   if (!data.session) {
