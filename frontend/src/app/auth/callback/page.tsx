@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { announceLogin } from '@/lib/auth/AuthProvider'
 
@@ -11,6 +11,14 @@ import { announceLogin } from '@/lib/auth/AuthProvider'
 // server route that sets httpOnly cookies, then navigate to `next`.
 
 export default function AuthCallbackPage() {
+  return (
+    <Suspense fallback={<div style={{ padding: '4rem 2rem', textAlign: 'center', color: 'var(--text-2)' }}>Signing you in…</div>}>
+      <AuthCallbackInner />
+    </Suspense>
+  )
+}
+
+function AuthCallbackInner() {
   const searchParams = useSearchParams()
   const [error, setError] = useState('')
 
