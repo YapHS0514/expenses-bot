@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check:no-service-role": "node scripts/no-service-role.mjs",
+    "test": "npm run check:no-service-role"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

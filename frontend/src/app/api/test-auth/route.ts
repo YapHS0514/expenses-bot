@@ -9,6 +9,9 @@ import { setAuthCookies } from '@/lib/auth/cookies'
 import { generateCsrfToken } from '@/lib/auth/csrf'
 
 export async function POST(request: NextRequest) {
+  // Hard prod gate: this route pre-authenticates a session from a raw
+  // refresh_token in the request body, bypassing normal login. Must never
+  // be reachable in production.
   if (process.env.NODE_ENV === 'production') {
     return NextResponse.json({ error: 'not found' }, { status: 404 })
   }

@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     # Public @-handle of the shared bot, e.g. "LedgerExpensesBot".
     # Shown to users in link-flow instructions. No leading @.
     telegram_bot_username: str = "LedgerExpensesBot"
+    # Comma-separated list of origins allowed by CORS.
+    # Empty default = no cross-origin allowed (safe fallback).
+    allowed_origins: str = ""
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
