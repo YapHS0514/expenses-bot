@@ -1,4 +1,5 @@
-import sys
+import hmac
+import logging
 from typing import Optional
 
 import httpx
@@ -7,6 +8,8 @@ from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.services import telegram_link, telegram_parser
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -43,7 +46,9 @@ async def telegram_webhook(
 ):
     settings = get_settings()
 
-    if x_telegram_bot_api_secret_token != settings.telegram_webhook_secret:
+    # Constant-time compare: prevents char-by-char timing attacks on the secret.
+    received = x_telegram_bot_api_secret_token or ""
+    if not hmac.compare_digest(received, settings.telegram_webhook_secret):
         return Response(content='{"ok":false,"error":"forbidden"}', status_code=403)
 
     try:
@@ -81,8 +86,8 @@ async def telegram_webhook(
 
         reply_text = await telegram_parser.handle_update(text, telegram_user_id, user_id)
         await _send_message(settings.telegram_bot_token, chat_id, reply_text)
-    except Exception as exc:
-        print(f"[webhook] unhandled error: {exc}", file=sys.stderr)
+    except Exception:
+        logger.exception("webhook unhandled error")
 
     return {"ok": True}
 
@@ -108,7 +113,6 @@ async def _send_message(bot_token: str, chat_id: int, text: str) -> None:
     async with httpx.AsyncClient(timeout=10) as client:
         response = await client.post(url, json=payload)
         if response.status_code != 200:
-            print(
-                f"[webhook] sendMessage failed: {response.status_code} {response.text}",
-                file=sys.stderr,
+            logger.warning(
+                "sendMessage failed: %s %s", response.status_code, response.text
             )
