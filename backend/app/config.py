@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     # Comma-separated list of origins allowed by CORS.
     # Empty default = no cross-origin allowed (safe fallback).
     allowed_origins: str = ""
+    # Sentry DSN. Empty = SDK no-ops (dev/test default).
+    sentry_dsn: str = ""
+    # Used for sample-rate branching + Sentry environment tag.
+    environment: str = "development"
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
