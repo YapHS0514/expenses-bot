@@ -2,14 +2,24 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { EyeIcon } from '@/components/auth/EyeIcon'
+import { useAuth } from '@/lib/auth/AuthProvider'
 import { csrfHeader } from '@/lib/auth/csrfClient'
 import { validatePassword } from '@/lib/auth/password'
 import { useRateLimitCountdown } from '@/lib/auth/useRateLimitCountdown'
 
 export default function ChangePasswordPage() {
   const router = useRouter()
+  const { authProviders, loading } = useAuth()
+
+  // OAuth-only accounts have no password to change — bounce back to settings.
+  // The server also rejects, but the UX would be a broken form otherwise.
+  useEffect(() => {
+    if (!loading && authProviders.length > 0 && !authProviders.includes('email')) {
+      router.replace('/dashboard/settings')
+    }
+  }, [loading, authProviders, router])
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')

@@ -22,7 +22,11 @@ export async function GET() {
     return NextResponse.json({ error: 'Invalid session' }, { status: 401 })
   }
 
-  const response = NextResponse.json({ email: data.user.email })
+  const authProviders = (data.user.identities ?? [])
+    .map((identity) => identity.provider)
+    .filter((p): p is string => typeof p === 'string')
+
+  const response = NextResponse.json({ email: data.user.email, authProviders })
 
   // Ensure CSRF token exists for client to echo on mutations.
   if (!cookieStore.get(CSRF_COOKIE)) {

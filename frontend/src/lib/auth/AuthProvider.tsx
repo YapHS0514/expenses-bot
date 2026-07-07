@@ -6,6 +6,7 @@ import { csrfHeader } from './csrfClient'
 
 type AuthContextValue = {
   email: string | null
+  authProviders: string[]
   loading: boolean
   isAuthenticated: boolean
   refresh: () => Promise<boolean>
@@ -24,6 +25,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const [email, setEmail] = useState<string | null>(null)
+  const [authProviders, setAuthProviders] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const channelRef = useRef<BroadcastChannel | null>(null)
 
@@ -32,13 +34,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch('/api/auth/me', { credentials: 'include' })
       if (!res.ok) {
         setEmail(null)
+        setAuthProviders([])
         return false
       }
       const data = await res.json()
       setEmail(data.email ?? null)
+      setAuthProviders(Array.isArray(data.authProviders) ? data.authProviders : [])
       return true
     } catch {
       setEmail(null)
+      setAuthProviders([])
       return false
     }
   }, [])
@@ -54,6 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Ignore; cookies clear regardless via server response
     }
     setEmail(null)
+    setAuthProviders([])
     channelRef.current?.postMessage({ type: 'logout' } satisfies AuthMessage)
     router.push('/login')
   }, [router])
@@ -66,9 +72,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ch.onmessage = (evt: MessageEvent<AuthMessage>) => {
         if (evt.data.type === 'logout') {
           setEmail(null)
+          setAuthProviders([])
           router.push('/login')
         } else if (evt.data.type === 'login') {
           setEmail(evt.data.email)
+          // Providers will be filled by the next /me fetch; refresh proactively.
+          refresh()
         }
       }
       channelRef.current = ch
@@ -94,7 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ email, loading, isAuthenticated: !!email, refresh, logout }}
+      value={{ email, authProviders, loading, isAuthenticated: !!email, refresh, logout }}
     >
       {children}
     </AuthContext.Provider>

@@ -46,6 +46,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid or expired reset link.' }, { status: 401 })
   }
 
+  const hasEmailIdentity = (sessData.user.identities ?? []).some(
+    (identity) => identity.provider === 'email',
+  )
+  if (!hasEmailIdentity) {
+    return NextResponse.json(
+      { error: "This account uses Google sign-in. Password change isn't supported." },
+      { status: 400 },
+    )
+  }
+
   if (await passwordMatchesCurrent(sessData.user.email, newPassword)) {
     return NextResponse.json(
       { error: 'New password must be different from your current password.' },

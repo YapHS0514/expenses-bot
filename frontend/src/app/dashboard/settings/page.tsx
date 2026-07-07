@@ -13,7 +13,8 @@ type LinkStatus = { linked: boolean; telegram_user_id: number | null }
 type ActiveCode = { code: string; expiresAt: number }
 
 export default function SettingsPage() {
-  const { email } = useAuth()
+  const { email, authProviders } = useAuth()
+  const hasPassword = authProviders.includes('email')
   const searchParams = useSearchParams()
   const updated = searchParams.get('updated') === '1'
 
@@ -103,11 +104,21 @@ export default function SettingsPage() {
         <div className="settings-row settings-row-action">
           <div>
             <div className="settings-row-label">Password</div>
-            <div className="settings-row-hint">Rotate your password. Requires re-entering the current one.</div>
+            <div className="settings-row-hint">
+              {hasPassword
+                ? 'Rotate your password. Requires re-entering the current one.'
+                : 'You signed in with Google. Manage your password at accounts.google.com.'}
+            </div>
           </div>
-          <Link href="/dashboard/settings/password" className="btn btn-ghost">
-            Change password
-          </Link>
+          {hasPassword ? (
+            <Link href="/dashboard/settings/password" className="btn btn-ghost">
+              Change password
+            </Link>
+          ) : (
+            <button type="button" className="btn btn-ghost" disabled>
+              Change password
+            </button>
+          )}
         </div>
       </section>
 

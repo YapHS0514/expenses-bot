@@ -29,6 +29,16 @@ export async function POST(request: NextRequest) {
   const userId = userData.user.id
   const userEmail = userData.user.email
 
+  const hasEmailIdentity = (userData.user.identities ?? []).some(
+    (identity) => identity.provider === 'email',
+  )
+  if (!hasEmailIdentity) {
+    return NextResponse.json(
+      { error: "This account uses Google sign-in. Password change isn't supported." },
+      { status: 400 },
+    )
+  }
+
   const { reauthToken, newPassword } = await request.json()
   if (typeof reauthToken !== 'string' || typeof newPassword !== 'string') {
     return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
