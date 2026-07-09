@@ -25,6 +25,7 @@ out/
 # Local planning docs (kept out of history)
 PLAN.md
 plans/
+Timeline.md
 
 #mcp config
 .mcp.json

@@ -2,6 +2,7 @@ import asyncio
 import sys
 from typing import Optional
 
+import sentry_sdk
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 
 from app.database import (
@@ -39,6 +40,7 @@ async def get_current_user(authorization: Optional[str] = Header(None)) -> dict:
         if user_response is None or user_response.user is None:
             raise HTTPException(status_code=401, detail="Invalid or expired token")
         user = user_response.user
+        sentry_sdk.set_user({"id": str(user.id)})
         return {"user_id": str(user.id), "user": user, "token": token}
     except HTTPException:
         raise

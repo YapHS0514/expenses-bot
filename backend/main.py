@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -32,6 +34,7 @@ if _settings.sentry_dsn:
     sentry_sdk.init(
         dsn=_settings.sentry_dsn,
         environment=_settings.environment,
+        release=os.getenv("FLY_MACHINE_VERSION") or os.getenv("GIT_SHA"),
         traces_sample_rate=0.1 if _settings.environment == "production" else 1.0,
         send_default_pii=False,
         integrations=[FastApiIntegration(), StarletteIntegration()],

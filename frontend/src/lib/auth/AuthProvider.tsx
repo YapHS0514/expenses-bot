@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import * as Sentry from '@sentry/nextjs'
 import { csrfHeader } from './csrfClient'
 
 type AuthContextValue = {
@@ -35,15 +36,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok) {
         setEmail(null)
         setAuthProviders([])
+        Sentry.setUser(null)
         return false
       }
       const data = await res.json()
       setEmail(data.email ?? null)
       setAuthProviders(Array.isArray(data.authProviders) ? data.authProviders : [])
+      if (data.id) Sentry.setUser({ id: data.id })
       return true
     } catch {
       setEmail(null)
       setAuthProviders([])
+      Sentry.setUser(null)
       return false
     }
   }, [])
@@ -60,6 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setEmail(null)
     setAuthProviders([])
+    Sentry.setUser(null)
     channelRef.current?.postMessage({ type: 'logout' } satisfies AuthMessage)
     router.push('/login')
   }, [router])
@@ -73,6 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (evt.data.type === 'logout') {
           setEmail(null)
           setAuthProviders([])
+          Sentry.setUser(null)
           router.push('/login')
         } else if (evt.data.type === 'login') {
           setEmail(evt.data.email)

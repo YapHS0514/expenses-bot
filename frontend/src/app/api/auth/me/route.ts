@@ -26,7 +26,7 @@ export async function GET() {
     .map((identity) => identity.provider)
     .filter((p): p is string => typeof p === 'string')
 
-  const response = NextResponse.json({ email: data.user.email, authProviders })
+  const response = NextResponse.json({ id: data.user.id, email: data.user.email, authProviders })
 
   // Ensure CSRF token exists for client to echo on mutations.
   if (!cookieStore.get(CSRF_COOKIE)) {
