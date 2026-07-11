@@ -152,3 +152,44 @@ async def test_delete_category_is_case_insensitive():
     table = client.table.return_value
     table.eq.assert_any_call("user_id", USER_ID)
     table.eq.assert_called_with("name", "drinks")
+
+
+# ── rename_category ───────────────────────────────────────────────────────────
+
+async def test_rename_category_ok():
+    # 1st execute = category_exists check on the NEW name (must be empty)
+    # 2nd execute = the actual UPDATE returning the renamed row
+    exists_response = MagicMock(data=[])
+    update_response = MagicMock(data=[_row(name="groceries")])
+    client = _make_client(execute_side_effect=[exists_response, update_response])
+
+    with patch(f"{BASE}.get_supabase", return_value=client):
+        result = await category_service.rename_category(USER_ID, "Food", "Groceries")
+
+    assert result is not None
+    assert result.name == "groceries"
+    table = client.table.return_value
+    table.update.assert_called_with({"name": "groceries"})
+    table.eq.assert_any_call("user_id", USER_ID)
+    table.eq.assert_any_call("name", "food")
+
+
+async def test_rename_category_missing_source_returns_none():
+    # No collision on new name, but UPDATE affects zero rows (source missing)
+    exists_response = MagicMock(data=[])
+    update_response = MagicMock(data=[])
+    client = _make_client(execute_side_effect=[exists_response, update_response])
+
+    with patch(f"{BASE}.get_supabase", return_value=client):
+        result = await category_service.rename_category(USER_ID, "bogus", "cafe")
+
+    assert result is None
+
+
+async def test_rename_category_conflict_raises():
+    exists_response = MagicMock(data=[_row(name="drinks")])
+    client = _make_client(execute_side_effect=[exists_response])
+
+    with patch(f"{BASE}.get_supabase", return_value=client):
+        with pytest.raises(CategoryExistsError):
+            await category_service.rename_category(USER_ID, "food", "drinks")

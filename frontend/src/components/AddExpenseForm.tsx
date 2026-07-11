@@ -95,7 +95,6 @@ export default function AddExpenseForm() {
               </option>
             ))}
         </select>
-        <span className="form-hint">Managed via Telegram (/categories)</span>
       </div>
 
       <div className="form-row">

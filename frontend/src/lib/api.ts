@@ -83,8 +83,15 @@ export const api = {
       })
     },
 
+    rename(oldName: string, newName: string) {
+      return apiFetch<Category>(`/categories/${encodeURIComponent(oldName)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ new_name: newName }),
+      })
+    },
+
     remove(name: string) {
-      return apiFetch<null>(`/categories/${name}`, { method: 'DELETE' })
+      return apiFetch<null>(`/categories/${encodeURIComponent(name)}`, { method: 'DELETE' })
     },
   },
 

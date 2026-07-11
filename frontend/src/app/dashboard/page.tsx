@@ -8,6 +8,7 @@ import { formatAmount } from '@/lib/utils'
 import ExpenseTable from '@/components/ExpenseTable'
 import ExpenseFilters from '@/components/ExpenseFilters'
 import ExpenseCategoryChart from '@/components/ExpenseCategoryChart'
+import ManageCategoriesModal from '@/components/categories/ManageCategoriesModal'
 import type { Expense, Filters } from '@/types/expense'
 
 const PAGE_SIZE = 50
@@ -39,6 +40,7 @@ export default function DashboardPage() {
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState<string | null>(null)
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
+  const [manageOpen, setManageOpen] = useState(false)
 
   // Fetch available categories from actual entries (ignoring the category filter so
   // the dropdown always shows what's actually in the DB for the current date/currency scope).
@@ -125,9 +127,19 @@ export default function DashboardPage() {
       <div className="dash-header">
         <div className="dash-title-row">
           <h1 className="dash-title">Expenses</h1>
-          <Link href="/dashboard/add" className="btn btn-primary">
-            + Add
-          </Link>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <button
+              type="button"
+              onClick={() => setManageOpen(true)}
+              className="btn btn-ghost"
+              data-testid="manage-categories-btn"
+            >
+              Manage Categories
+            </button>
+            <Link href="/dashboard/add" className="btn btn-primary">
+              + Add
+            </Link>
+          </div>
         </div>
 
         {activeTab === 'entries' && !loading && expenses.length > 0 && (
@@ -165,6 +177,8 @@ export default function DashboardPage() {
       <div style={{ display: activeTab === 'analytics' ? 'block' : 'none' }}>
         <ExpenseCategoryChart />
       </div>
+
+      <ManageCategoriesModal open={manageOpen} onClose={() => setManageOpen(false)} />
 
       {activeTab === 'entries' && (
         <>
