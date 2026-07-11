@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends, Response, status
 
 from app.api.expenses import get_current_user, per_request_supabase
+from app.models.user_settings import OnboardingPrefsPatch, OnboardingPrefsResponse
 from app.services import telegram_link
 from app.services.telegram_parser import get_user_currency, toggle_currency
+from app.services.user_settings import get_onboarding_prefs, patch_onboarding_prefs
 
 router = APIRouter()
 
@@ -43,3 +45,23 @@ async def delete_telegram_link(
 ):
     await telegram_link.unlink(user["user_id"])
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/settings/onboarding", response_model=OnboardingPrefsResponse)
+async def get_onboarding(
+    user: dict = Depends(get_current_user),
+    _c=Depends(per_request_supabase),
+):
+    return await get_onboarding_prefs(user["user_id"])
+
+
+@router.patch("/settings/onboarding", response_model=OnboardingPrefsResponse)
+async def patch_onboarding(
+    data: OnboardingPrefsPatch,
+    user: dict = Depends(get_current_user),
+    _c=Depends(per_request_supabase),
+):
+    # exclude_unset: an omitted field is left untouched; explicit null
+    # clears the column (used by Replay tour → tour_dismissed_at = null).
+    patch = data.model_dump(exclude_unset=True)
+    return await patch_onboarding_prefs(user["user_id"], patch)

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/lib/auth/AuthProvider'
 import { api } from '@/lib/api'
@@ -16,6 +16,7 @@ export default function SettingsPage() {
   const { email, authProviders } = useAuth()
   const hasPassword = authProviders.includes('email')
   const searchParams = useSearchParams()
+  const router = useRouter()
   const updated = searchParams.get('updated') === '1'
 
   const [status, setStatus] = useState<LinkStatus | null>(null)
@@ -24,6 +25,19 @@ export default function SettingsPage() {
   const [codeRemaining, setCodeRemaining] = useState(0)
   const [generating, setGenerating] = useState(false)
   const [unlinking, setUnlinking] = useState(false)
+  const [replaying, setReplaying] = useState(false)
+
+  async function handleReplayTour() {
+    setReplaying(true)
+    try {
+      await api.settings.onboarding.patch({ tour_dismissed_at: null })
+      // Tour only fires on /dashboard root — route there so it opens immediately.
+      router.push('/dashboard')
+    } catch (err) {
+      console.error('Failed to reset tour', err)
+      setReplaying(false)
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -179,6 +193,26 @@ export default function SettingsPage() {
         {statusError && <div className="settings-error">{statusError}</div>}
       </section>
 
+      <section className="settings-card">
+        <h2 className="settings-h2">Onboarding</h2>
+        <div className="settings-row settings-row-action">
+          <div>
+            <div className="settings-row-label">Product tour</div>
+            <div className="settings-row-hint">
+              Replay the guided walkthrough of the essentials.
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={handleReplayTour}
+            disabled={replaying}
+          >
+            {replaying ? 'Opening…' : 'Replay tour'}
+          </button>
+        </div>
+      </section>
+
       <style>{`
         .settings-page {
           padding-top: 2rem;
@@ -227,7 +261,7 @@ export default function SettingsPage() {
           font-weight: 500;
           letter-spacing: 0.1em;
           text-transform: uppercase;
-          color: var(--text-3);
+          color: var(--text-2);
           margin: 0;
         }
         .settings-row {
@@ -263,7 +297,7 @@ export default function SettingsPage() {
         }
         .settings-row-hint {
           font-size: 0.75rem;
-          color: var(--text-3);
+          color: var(--text-2);
           line-height: 1.5;
         }
         .tg-code-block {

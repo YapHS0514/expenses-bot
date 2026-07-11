@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import DashboardNav from '@/components/DashboardNav'
+import OnboardingTour from '@/components/onboarding/OnboardingTour'
 import { SESSION_MARKER_COOKIE } from '@/lib/auth/cookies'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="dashboard-shell">
       <DashboardNav />
       <main className="dashboard-main">{children}</main>
+      <OnboardingTour />
+
 
       <style>{`
         .dashboard-shell {

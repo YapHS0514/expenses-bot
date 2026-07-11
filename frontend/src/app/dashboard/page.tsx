@@ -136,7 +136,7 @@ export default function DashboardPage() {
             >
               Manage Categories
             </button>
-            <Link href="/dashboard/add" className="btn btn-primary">
+            <Link href="/dashboard/add" className="btn btn-primary" data-tour="add-expense">
               + Add
             </Link>
           </div>
@@ -167,6 +167,7 @@ export default function DashboardPage() {
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`tab-btn${activeTab === tab ? ' tab-active' : ''}`}
+            data-tour={tab === 'entries' ? 'entries-tab' : tab === 'analytics' ? 'analytics-tab' : undefined}
           >
             {tab === 'analytics' ? 'Analytics' : 'Entries'}
           </button>

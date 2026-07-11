@@ -112,5 +112,21 @@ export const api = {
         return apiFetch<null>('/settings/telegram/link', { method: 'DELETE' })
       },
     },
+    onboarding: {
+      get() {
+        return apiFetch<OnboardingPrefs>('/settings/onboarding')
+      },
+      patch(data: Partial<OnboardingPrefs>) {
+        return apiFetch<OnboardingPrefs>('/settings/onboarding', {
+          method: 'PATCH',
+          body: JSON.stringify(data),
+        })
+      },
+    },
   },
+}
+
+export interface OnboardingPrefs {
+  onboarding_completed_at: string | null
+  tour_dismissed_at: string | null
 }
