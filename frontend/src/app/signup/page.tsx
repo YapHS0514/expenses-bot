@@ -14,6 +14,7 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [termsAccepted, setTermsAccepted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState('')
@@ -42,7 +43,7 @@ export default function SignupPage() {
     const res = await fetch('/api/auth/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, terms_accepted: termsAccepted }),
       credentials: 'include',
     })
 
@@ -75,6 +76,7 @@ export default function SignupPage() {
   }
 
   function handleGoogleSignIn() {
+    if (!termsAccepted) return
     setGoogleLoading(true)
     window.location.href = '/api/auth/google?next=/dashboard'
   }
@@ -87,7 +89,11 @@ export default function SignupPage() {
         </p>
       ) : (
         <>
-          <GoogleButton loading={googleLoading} disabled={loading} onClick={handleGoogleSignIn} />
+          <GoogleButton
+            loading={googleLoading}
+            disabled={loading || !termsAccepted}
+            onClick={handleGoogleSignIn}
+          />
 
           <AuthOrDivider />
 
@@ -156,10 +162,24 @@ export default function SignupPage() {
                 {rateLimit.remaining > 0 && ` Try again in ${rateLimit.formatted}.`}
               </p>
             )}
+            <label className="terms-consent">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                required
+              />
+              <span>
+                I agree to the{' '}
+                <Link href="/terms" target="_blank" rel="noopener">Terms of Service</Link>
+                {' '}and{' '}
+                <Link href="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>.
+              </span>
+            </label>
             <button
               type="submit"
               className="btn btn-primary login-submit"
-              disabled={loading || rateLimit.remaining > 0}
+              disabled={loading || rateLimit.remaining > 0 || !termsAccepted}
             >
               {loading ? 'Creating account…' : rateLimit.remaining > 0 ? `Wait ${rateLimit.formatted}` : 'Create account'}
             </button>
@@ -198,6 +218,29 @@ export default function SignupPage() {
         .pw-eye:hover {
           color: var(--text-1);
         }
+        .terms-consent {
+          display: flex;
+          align-items: flex-start;
+          gap: 0.5rem;
+          font-size: 0.75rem;
+          color: var(--text-2);
+          line-height: 1.5;
+          margin: 0.25rem 0 0.125rem;
+          cursor: pointer;
+        }
+        .terms-consent input[type="checkbox"] {
+          flex-shrink: 0;
+          margin-top: 0.1875rem;
+          width: 0.875rem;
+          height: 0.875rem;
+          accent-color: var(--accent);
+          cursor: pointer;
+        }
+        .terms-consent a {
+          color: var(--accent);
+          text-decoration: none;
+        }
+        .terms-consent a:hover { text-decoration: underline; }
       `}</style>
     </AuthCard>
   )

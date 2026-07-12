@@ -5,6 +5,7 @@ import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { announceLogin, useAuth } from '@/lib/auth/AuthProvider'
 import { AuthCard, AuthOrDivider, AuthSwitchLink, GoogleButton } from '@/components/auth/AuthCard'
+import { TermsFooter } from '@/components/legal/TermsFooter'
 import { useRateLimitCountdown } from '@/lib/auth/useRateLimitCountdown'
 
 export default function LoginPage() {
@@ -109,6 +110,8 @@ function LoginPageInner() {
       </form>
 
       <AuthSwitchLink href="/signup" prompt="Don't have an account?" linkText="Create one" />
+
+      <TermsFooter variant="auth" />
 
       <style>{`
         .login-flash {

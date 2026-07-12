@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import DashboardNav from '@/components/DashboardNav'
 import OnboardingTour from '@/components/onboarding/OnboardingTour'
+import { TermsAckModal } from '@/components/legal/TermsAckModal'
+import { TermsFooter } from '@/components/legal/TermsFooter'
 import { SESSION_MARKER_COOKIE } from '@/lib/auth/cookies'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -18,8 +20,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="dashboard-shell">
       <DashboardNav />
       <main className="dashboard-main">{children}</main>
+      <TermsFooter variant="shell" />
       <OnboardingTour />
-
+      <TermsAckModal />
 
       <style>{`
         .dashboard-shell {

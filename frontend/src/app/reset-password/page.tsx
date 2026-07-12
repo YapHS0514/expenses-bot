@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AuthCard } from '@/components/auth/AuthCard'
 import { EyeIcon } from '@/components/auth/EyeIcon'
+import { TermsFooter } from '@/components/legal/TermsFooter'
 import { validatePassword } from '@/lib/auth/password'
 
 type Tokens = { accessToken: string; refreshToken: string }
@@ -151,6 +152,8 @@ export default function ResetPasswordPage() {
           {submitting ? 'Updating…' : 'Set new password'}
         </button>
       </form>
+
+      <TermsFooter variant="auth" />
 
       <style>{`
         .reset-copy {

@@ -25,6 +25,7 @@ def _row_to_prefs(row: dict | None) -> OnboardingPrefsResponse:
     return OnboardingPrefsResponse(
         onboarding_completed_at=_parse_dt(row.get("onboarding_completed_at")),
         tour_dismissed_at=_parse_dt(row.get("tour_dismissed_at")),
+        terms_accepted_at=_parse_dt(row.get("terms_accepted_at")),
     )
 
 
@@ -32,7 +33,7 @@ async def get_onboarding_prefs(user_id: str) -> OnboardingPrefsResponse:
     client = get_supabase()
     response = await asyncio.to_thread(
         lambda: client.table("user_settings")
-        .select("onboarding_completed_at, tour_dismissed_at")
+        .select("onboarding_completed_at, tour_dismissed_at, terms_accepted_at")
         .eq("user_id", user_id)
         .limit(1)
         .execute()

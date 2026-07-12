@@ -27,11 +27,12 @@ def _make_client(execute_return=None, execute_side_effect=None):
     return client
 
 
-def _row(tour_dismissed_at=None, onboarding_completed_at=None):
+def _row(tour_dismissed_at=None, onboarding_completed_at=None, terms_accepted_at=None):
     return {
         "user_id": USER_ID,
         "onboarding_completed_at": onboarding_completed_at,
         "tour_dismissed_at": tour_dismissed_at,
+        "terms_accepted_at": terms_accepted_at,
     }
 
 
@@ -121,3 +122,32 @@ async def test_patch_prefs_ignores_unset_fields():
     table = client.table.return_value
     payload = table.upsert.call_args.args[0]
     assert set(payload.keys()) == {"user_id", "updated_at"}
+
+
+# ── terms_accepted_at (PR6) ────────────────────────────────────────────────
+
+async def test_get_prefs_returns_terms_accepted_at():
+    response = MagicMock(data=[_row(terms_accepted_at="2026-07-12T09:30:00Z")])
+    client = _make_client(execute_return=response)
+
+    with patch(f"{BASE}.get_supabase", return_value=client):
+        result = await user_settings.get_onboarding_prefs(USER_ID)
+
+    assert result.terms_accepted_at is not None
+    assert result.terms_accepted_at.year == 2026
+
+
+async def test_patch_prefs_upserts_terms_accepted_at():
+    now = datetime(2026, 7, 12, 12, 0, 0, tzinfo=timezone.utc)
+    response = MagicMock(data=[_row(terms_accepted_at=now.isoformat())])
+    client = _make_client(execute_return=response)
+
+    with patch(f"{BASE}.get_supabase", return_value=client):
+        result = await user_settings.patch_onboarding_prefs(
+            USER_ID, {"terms_accepted_at": now}
+        )
+
+    assert result.terms_accepted_at is not None
+    table = client.table.return_value
+    payload = table.upsert.call_args.args[0]
+    assert payload["terms_accepted_at"] == now.isoformat()

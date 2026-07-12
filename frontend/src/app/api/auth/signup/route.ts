@@ -9,9 +9,15 @@ export async function POST(request: NextRequest) {
   const originErr = assertSameOrigin(request)
   if (originErr) return originErr
 
-  const { email, password } = await request.json()
+  const { email, password, terms_accepted } = await request.json()
   if (typeof email !== 'string' || typeof password !== 'string') {
     return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
+  }
+  if (terms_accepted !== true) {
+    return NextResponse.json(
+      { error: 'You must accept the Terms and Privacy Policy to sign up.' },
+      { status: 400 },
+    )
   }
   const pwError = validatePassword(password)
   if (pwError) {
@@ -60,6 +66,24 @@ export async function POST(request: NextRequest) {
   if (!data.session) {
     return NextResponse.json({ status: 'confirm_email', email })
   }
+
+  // Stamp terms_accepted_at now that we have the user's session. The
+  // seed_user_settings_on_signup trigger has already inserted the row
+  // (NULL timestamp); we UPDATE via an authed client so RLS passes.
+  // Failure here is non-fatal: the TermsAckModal will catch a NULL on
+  // next login. Confirm-email path skips this — those users re-consent
+  // via the modal after they verify.
+  const authedClient = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { global: { headers: { Authorization: `Bearer ${data.session.access_token}` } } },
+  )
+  await authedClient
+    .from('user_settings')
+    .upsert(
+      { user_id: data.session.user.id, terms_accepted_at: new Date().toISOString() },
+      { onConflict: 'user_id' },
+    )
 
   const response = NextResponse.json({ status: 'signed_in', email: data.session.user.email })
   setAuthCookies(response, data.session, generateCsrfToken())

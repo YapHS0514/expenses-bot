@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { AuthCard, AuthSwitchLink } from '@/components/auth/AuthCard'
+import { TermsFooter } from '@/components/legal/TermsFooter'
 import { useRateLimitCountdown } from '@/lib/auth/useRateLimitCountdown'
 
 export default function ForgotPasswordPage() {
@@ -78,6 +79,8 @@ export default function ForgotPasswordPage() {
       )}
 
       <AuthSwitchLink href="/login" prompt="Remembered it?" linkText="Sign in" />
+
+      <TermsFooter variant="auth" />
 
       <style>{`
         .forgot-copy {

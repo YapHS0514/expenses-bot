@@ -129,4 +129,5 @@ export const api = {
 export interface OnboardingPrefs {
   onboarding_completed_at: string | null
   tour_dismissed_at: string | null
+  terms_accepted_at: string | null
 }
