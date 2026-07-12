@@ -87,7 +87,22 @@ async def telegram_webhook(
         reply_text = await telegram_parser.handle_update(text, telegram_user_id, user_id)
         await _send_message(settings.telegram_bot_token, chat_id, reply_text)
     except Exception:
+        # Never let the bot go silent on a user — a mystery no-reply is worse
+        # than a generic error message. The /remove short-UUID lookup bug (fixed
+        # in expense_service) shipped because the swallowed 500 hid the failure.
         logger.exception("webhook unhandled error")
+        try:
+            body = await request.json()
+            chat = body.get("message", {}).get("chat", {})
+            chat_id_fallback = chat.get("id")
+            if chat_id_fallback is not None:
+                await _send_message(
+                    settings.telegram_bot_token,
+                    chat_id_fallback,
+                    "❌ Something went wrong on our side. Please try again in a moment.",
+                )
+        except Exception:
+            logger.exception("webhook fallback reply failed")
 
     return {"ok": True}
 

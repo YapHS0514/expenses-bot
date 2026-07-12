@@ -8,6 +8,23 @@ from app.models.expense import ExpenseCreate, ExpenseResponse, ExpenseUpdate
 from app.services.category_service import UnknownCategoryError, category_exists
 
 
+def _is_full_uuid(value: str) -> bool:
+    return len(value) == 36 and value.count("-") == 4
+
+
+def _uuid_range_from_prefix(prefix: str) -> tuple[str, str]:
+    """Bounds for `WHERE id BETWEEN lo AND hi` given an 8-char hex prefix.
+    Postgres orders `uuid` values by their byte representation, which matches
+    the canonical text order, so this uses the PK index without a text cast.
+    The earlier `filter("id::text", "like", ...)` silently 500'd because
+    supabase-py passes `id::text` as a literal column name, not a Postgres cast.
+    """
+    return (
+        f"{prefix}-0000-0000-0000-000000000000",
+        f"{prefix}-ffff-ffff-ffff-ffffffffffff",
+    )
+
+
 def _row_to_response(row: dict) -> ExpenseResponse:
     def _parse_dt(v):
         if isinstance(v, str):
@@ -84,41 +101,65 @@ async def list_expenses(
     return rows, total
 
 
-async def get_by_short_id(user_id: str, short_id: str) -> Optional[ExpenseResponse]:
-    """Look up an expense by full UUID or 8-char prefix, scoped to user_id.
-    Web API passes full UUIDs (36 chars); Telegram bot passes short prefixes (8 chars).
+async def find_candidates_by_short_id(
+    user_id: str, short_id: str, limit: int = 10
+) -> list[ExpenseResponse]:
+    """Return every live expense whose UUID starts with `short_id` (up to
+    `limit`), ordered newest-first. Callers disambiguate when >1 rows return
+    and mutate via `get_by_id` / `soft_delete_by_id` using the picked full UUID.
     """
     client = get_supabase()
-    is_full_uuid = len(short_id) == 36 and short_id.count("-") == 4
 
-    if is_full_uuid:
-        response = await asyncio.to_thread(
-            lambda: client.table("expenses")
+    def _query():
+        q = (
+            client.table("expenses")
             .select("*")
             .eq("user_id", user_id)
-            .eq("id", short_id)
             .is_("deleted_at", "null")
-            .limit(1)
-            .execute()
         )
-    else:
-        # Short prefix from Telegram bot — requires text cast + LIKE
-        response = await asyncio.to_thread(
-            lambda: client.table("expenses")
-            .select("*")
-            .eq("user_id", user_id)
-            .filter("id::text", "like", f"{short_id}%")
-            .is_("deleted_at", "null")
-            .limit(1)
-            .execute()
-        )
+        if _is_full_uuid(short_id):
+            q = q.eq("id", short_id)
+        else:
+            lo, hi = _uuid_range_from_prefix(short_id)
+            q = q.gte("id", lo).lte("id", hi)
+        return q.order("created_at", desc=True).limit(limit).execute()
 
+    response = await asyncio.to_thread(_query)
+    return [_row_to_response(r) for r in response.data]
+
+
+async def get_by_short_id(user_id: str, short_id: str) -> Optional[ExpenseResponse]:
+    """Legacy single-row lookup used by the web API (always full UUID) and by
+    tests. Returns the first match — collision resolution is the bot layer's job.
+    """
+    matches = await find_candidates_by_short_id(user_id, short_id, limit=1)
+    return matches[0] if matches else None
+
+
+async def get_by_id(user_id: str, expense_id: str) -> Optional[ExpenseResponse]:
+    """Fetch a live expense by full UUID, scoped to user_id."""
+    client = get_supabase()
+    response = await asyncio.to_thread(
+        lambda: client.table("expenses")
+        .select("*")
+        .eq("user_id", user_id)
+        .eq("id", expense_id)
+        .is_("deleted_at", "null")
+        .limit(1)
+        .execute()
+    )
     if not response.data:
         return None
     return _row_to_response(response.data[0])
 
 
-async def update_expense(user_id: str, short_id: str, data: ExpenseUpdate) -> Optional[ExpenseResponse]:
+async def update_expense(
+    user_id: str, short_id: str, data: ExpenseUpdate
+) -> Optional[ExpenseResponse]:
+    """Update by full UUID (web API) OR by short prefix if unambiguous.
+    Ambiguous short prefixes return None — the Telegram bot handles that case
+    via disambiguation before ever reaching this call with a full UUID.
+    """
     update_payload: dict = {}
     if data.category is not None:
         if not await category_exists(user_id, data.category):
@@ -131,41 +172,57 @@ async def update_expense(user_id: str, short_id: str, data: ExpenseUpdate) -> Op
     if data.description is not None:
         update_payload["description"] = data.description
 
+    target_id: Optional[str]
+    if _is_full_uuid(short_id):
+        target_id = short_id
+    else:
+        matches = await find_candidates_by_short_id(user_id, short_id, limit=2)
+        if len(matches) != 1:
+            return None
+        target_id = matches[0].id
+
     if not update_payload:
-        return await get_by_short_id(user_id, short_id)
+        return await get_by_id(user_id, target_id)
 
     client = get_supabase()
-    is_full_uuid = len(short_id) == 36 and short_id.count("-") == 4
-
-    def _do_update():
-        q = client.table("expenses").update(update_payload).eq("user_id", user_id)
-        if is_full_uuid:
-            q = q.eq("id", short_id)
-        else:
-            q = q.filter("id::text", "like", f"{short_id}%")
-        return q.is_("deleted_at", "null").execute()
-
-    response = await asyncio.to_thread(_do_update)
+    response = await asyncio.to_thread(
+        lambda: client.table("expenses")
+        .update(update_payload)
+        .eq("user_id", user_id)
+        .eq("id", target_id)
+        .is_("deleted_at", "null")
+        .execute()
+    )
     if not response.data:
         return None
     return _row_to_response(response.data[0])
 
 
 async def soft_delete_expense(user_id: str, short_id: str) -> bool:
+    """Delete by full UUID (web API) OR by unambiguous short prefix (bot).
+    Ambiguous short prefixes return False so the bot can route through
+    disambiguation instead of guessing which row to delete.
+    """
+    target_id: Optional[str]
+    if _is_full_uuid(short_id):
+        target_id = short_id
+    else:
+        matches = await find_candidates_by_short_id(user_id, short_id, limit=2)
+        if len(matches) != 1:
+            return False
+        target_id = matches[0].id
+    return await soft_delete_by_id(user_id, target_id)
+
+
+async def soft_delete_by_id(user_id: str, expense_id: str) -> bool:
+    """Direct delete by full UUID — used after the bot resolves a collision."""
     client = get_supabase()
-    is_full_uuid = len(short_id) == 36 and short_id.count("-") == 4
-
-    def _do_delete():
-        q = (
-            client.table("expenses")
-            .update({"deleted_at": datetime.now(timezone.utc).isoformat()})
-            .eq("user_id", user_id)
-        )
-        if is_full_uuid:
-            q = q.eq("id", short_id)
-        else:
-            q = q.filter("id::text", "like", f"{short_id}%")
-        return q.is_("deleted_at", "null").execute()
-
-    response = await asyncio.to_thread(_do_delete)
+    response = await asyncio.to_thread(
+        lambda: client.table("expenses")
+        .update({"deleted_at": datetime.now(timezone.utc).isoformat()})
+        .eq("user_id", user_id)
+        .eq("id", expense_id)
+        .is_("deleted_at", "null")
+        .execute()
+    )
     return len(response.data) > 0
