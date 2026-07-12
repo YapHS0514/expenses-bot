@@ -21,6 +21,15 @@ async function goToEntriesTab(page: Page) {
   await page.waitForSelector('.table-wrap, .table-empty', { timeout: 10_000 })
 }
 
+async function pickCategory(page: Page, name: string) {
+  // #category is now a custom button (CategorySelect), not a native <select>,
+  // so wait for categories to finish loading (button un-disables) then open the
+  // dropdown and click the matching option row.
+  await expect(page.locator('#category')).toBeEnabled({ timeout: 15_000 })
+  await page.click('#category')
+  await page.click(`.cs-option:has-text("${name.toUpperCase()}")`)
+}
+
 async function addExpense(
   page: Page,
   opts: { category: string; amount: string; currency?: 'SGD' | 'MYR'; description?: string }
@@ -28,7 +37,7 @@ async function addExpense(
   await page.click('a[href="/dashboard/add"]')
   await page.waitForURL('**/dashboard/add')
 
-  await page.selectOption('#category', opts.category)
+  await pickCategory(page, opts.category)
   await page.fill('#amount', opts.amount)
 
   if (opts.currency && opts.currency !== 'SGD') {
@@ -87,6 +96,11 @@ test.describe('Add expense', () => {
     await goToDashboard(page)
     await addExpense(page, { category: 'grocery', amount: '12.00', currency: 'MYR' })
 
+    // Tab-row currency toggle defaults to SGD, so an MYR row is filtered out of
+    // the table until we switch. Click MYR first, then look at newest row.
+    await page.click('.tab-row .cur-btn:has-text("MYR")')
+    await page.waitForTimeout(500)
+
     // No description to key off — category/amount aren't unique to this row since
     // category is a fixed real-world list, so rely on newest-first ordering instead.
     const newest = page.locator('.table-row').first()
@@ -107,7 +121,9 @@ test.describe('Add expense', () => {
   test('shows error on invalid amount', async ({ page }) => {
     // min attribute removed from input — JS validation runs and shows .form-error
     await page.goto('/dashboard/add')
-    await page.selectOption('#category', 'food')
+    // Wait for CategorySelect to hydrate + fetch options before we can open it.
+    await expect(page.locator('#category')).toBeEnabled({ timeout: 15_000 })
+    await pickCategory(page, 'food')
     await page.fill('#amount', '-1')
     await page.click('button[type="submit"]')
     await expect(page.locator('.form-error')).toBeVisible()
@@ -147,8 +163,9 @@ test.describe('Edit expense', () => {
     // Wait for the loader to fetch from backend and render the form
     await expect(page.locator('#category')).toBeVisible({ timeout: 15_000 })
 
-    const categoryValue = await page.locator('#category').inputValue()
-    expect(categoryValue.toLowerCase()).toBe('food')
+    // CategorySelect renders the current value inside .cs-label (uppercased).
+    const categoryLabel = await page.locator('#category .cs-label').textContent()
+    expect(categoryLabel?.trim().toLowerCase()).toBe('food')
   })
 
   test('saves edited description', async ({ page }) => {

@@ -174,9 +174,16 @@ test.describe('Password policy — signup', () => {
     try {
       const resp = await ctx.request.post(`${BASE_URL}/api/auth/signup`, {
         headers: { origin: BASE_URL, 'content-type': 'application/json' },
-        // Regex check runs before rate limiter, so this returns 400 without ever
-        // hitting Supabase or consuming the signup quota.
-        data: { email: `pw-policy-${Date.now()}@example.com`, password: 'weakpass' },
+        // PR6 added a terms gate that runs before password strength — send
+        // terms_accepted so we still exercise the password regex, which is
+        // what this test is really about. Regex check runs before rate
+        // limiter, so this returns 400 without hitting Supabase or burning
+        // signup quota.
+        data: {
+          email: `pw-policy-${Date.now()}@example.com`,
+          password: 'weakpass',
+          terms_accepted: true,
+        },
       })
       expect(resp.status()).toBe(400)
       expect((await resp.json()).error).toMatch(/password/i)

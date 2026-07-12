@@ -8,8 +8,9 @@ import { formatAmount } from '@/lib/utils'
 import ExpenseTable from '@/components/ExpenseTable'
 import ExpenseFilters from '@/components/ExpenseFilters'
 import ExpenseCategoryChart from '@/components/ExpenseCategoryChart'
+import DateRangePicker from '@/components/DateRangePicker'
 import ManageCategoriesModal from '@/components/categories/ManageCategoriesModal'
-import type { Expense, Filters } from '@/types/expense'
+import type { Currency, Expense, Filters } from '@/types/expense'
 
 const PAGE_SIZE = 50
 
@@ -25,7 +26,7 @@ function getToday(): string {
 
 const DEFAULT_FILTERS: Filters = {
   category: '',
-  currency: '',
+  currency: 'SGD',
   from_date: getMonthStart(),
   to_date: getToday(),
 }
@@ -161,22 +162,46 @@ export default function DashboardPage() {
         )}
       </div>
 
-      <div className="tab-switcher">
-        {(['analytics', 'entries'] as const).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`tab-btn${activeTab === tab ? ' tab-active' : ''}`}
-            data-tour={tab === 'entries' ? 'entries-tab' : tab === 'analytics' ? 'analytics-tab' : undefined}
-          >
-            {tab === 'analytics' ? 'Analytics' : 'Entries'}
-          </button>
-        ))}
+      <div className="tab-row">
+        <div className="tab-switcher">
+          {(['analytics', 'entries'] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`tab-btn${activeTab === tab ? ' tab-active' : ''}`}
+              data-tour={tab === 'entries' ? 'entries-tab' : tab === 'analytics' ? 'analytics-tab' : undefined}
+            >
+              {tab === 'analytics' ? 'Analytics' : 'Entries'}
+            </button>
+          ))}
+        </div>
+
+        <DateRangePicker
+          from={filters.from_date ?? ''}
+          to={filters.to_date ?? ''}
+          onChange={(from_date, to_date) => handleFilterChange({ ...filters, from_date, to_date })}
+        />
+
+        <div className="currency-toggle">
+          {(['SGD', 'MYR'] as Currency[]).map((cur) => (
+            <button
+              key={cur}
+              onClick={() => handleFilterChange({ ...filters, currency: cur })}
+              className={`cur-btn${filters.currency === cur ? ' cur-active' : ''}`}
+            >
+              {cur}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Stay mounted across tab switches so its data isn't refetched every time the user looks at it */}
       <div style={{ display: activeTab === 'analytics' ? 'block' : 'none' }}>
-        <ExpenseCategoryChart />
+        <ExpenseCategoryChart
+          fromDate={filters.from_date ?? ''}
+          toDate={filters.to_date ?? ''}
+          currency={(filters.currency || 'SGD') as Currency}
+        />
       </div>
 
       <ManageCategoriesModal open={manageOpen} onClose={() => setManageOpen(false)} />
@@ -267,13 +292,51 @@ export default function DashboardPage() {
         .sgd-total .summary-n { color: var(--sgd); }
         .myr-total .summary-n { color: var(--myr); }
 
+        .tab-row {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          flex-wrap: wrap;
+          margin-bottom: 1.25rem;
+        }
+
+        /* Left cluster stays put; picker + currency get pushed right. */
+        .tab-row > :nth-child(2) { margin-left: auto; }
+
         .tab-switcher {
           display: inline-flex;
           background: var(--surface);
           border: 1px solid var(--border);
           border-radius: 4px;
           overflow: hidden;
-          margin-bottom: 1.25rem;
+        }
+
+        .currency-toggle {
+          display: inline-flex;
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          overflow: hidden;
+        }
+
+        .cur-btn {
+          padding: 0.4375rem 0.875rem;
+          font-size: 0.75rem;
+          font-weight: 500;
+          letter-spacing: 0.04em;
+          color: var(--text-2);
+          background: transparent;
+          border: none;
+          cursor: pointer;
+          transition: background 0.12s ease, color 0.12s ease;
+        }
+        .cur-btn:hover {
+          background: var(--surface-2);
+          color: var(--text-1);
+        }
+        .cur-active {
+          background: var(--accent-dim) !important;
+          color: var(--accent) !important;
         }
 
         .tab-btn {

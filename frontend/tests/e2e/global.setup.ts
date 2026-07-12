@@ -53,7 +53,21 @@ setup('authenticate', async ({ page }) => {
   await page.waitForURL('**/dashboard', { timeout: 10_000 })
   await expect(page.locator('.nav-brand')).toBeVisible()
 
-  // 4. Persist session for all subsequent tests
+  // 4. Dismiss TermsAckModal if it appears (PR6). Modal renders after an async
+  // prefs fetch, so wait briefly for it to potentially appear before deciding
+  // it's not needed. Once acknowledged, terms_accepted_at is stamped in the DB
+  // and future runs skip this.
+  const termsModal = page.locator('.terms-ack-overlay')
+  try {
+    await termsModal.waitFor({ state: 'visible', timeout: 3_000 })
+    await page.getByRole('button', { name: /I agree/i }).click()
+    await expect(termsModal).toBeHidden({ timeout: 10_000 })
+    console.log('✓ Terms acknowledged')
+  } catch {
+    // Modal never appeared — user already acknowledged.
+  }
+
+  // 5. Persist session for all subsequent tests
   await page.context().storageState({ path: SESSION_PATH })
   console.log('✓ Session saved')
 })

@@ -48,20 +48,18 @@ const FETCH_LIMIT = 500
 
 const PIE_SERIES_ID = 'category-breakdown'
 
-function getMonthStart(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
-}
-
 function getToday(): string {
   const now = new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-export default function ExpenseCategoryChart() {
-  const [currency, setCurrency] = useState<Currency>('SGD')
-  const [dateFrom, setDateFrom] = useState(getMonthStart)
-  const [dateTo, setDateTo] = useState(getToday)
+interface Props {
+  fromDate: string
+  toDate: string
+  currency: Currency
+}
+
+export default function ExpenseCategoryChart({ fromDate, toDate, currency }: Props) {
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -76,8 +74,8 @@ export default function ExpenseCategoryChart() {
         const data = await api.expenses.list({
           currency,
           limit: FETCH_LIMIT,
-          from_date: dateFrom || undefined,
-          to_date: dateTo || undefined,
+          from_date: fromDate || undefined,
+          to_date: toDate || undefined,
         })
         if (!cancelled) setExpenses(data.items)
       } catch (err) {
@@ -90,7 +88,7 @@ export default function ExpenseCategoryChart() {
     return () => {
       cancelled = true
     }
-  }, [currency, dateFrom, dateTo])
+  }, [currency, fromDate, toDate])
 
   const slices = useMemo<CategorySlice[]>(() => {
     if (expenses.length === 0) return []
@@ -143,48 +141,8 @@ export default function ExpenseCategoryChart() {
 
   const activeSlice = activeIndex !== null ? slices[activeIndex] : null
 
-  const isDefaultRange = dateFrom === getMonthStart() && dateTo === getToday()
-
   return (
     <div className="chart-panel">
-      <div className="chart-toolbar">
-        <input
-          type="date"
-          value={dateFrom}
-          onChange={(e) => setDateFrom(e.target.value)}
-          className="filter-date"
-          aria-label="Analytics from date"
-        />
-        <span className="filter-date-sep">–</span>
-        <input
-          type="date"
-          value={dateTo}
-          onChange={(e) => setDateTo(e.target.value)}
-          className="filter-date"
-          aria-label="Analytics to date"
-        />
-        {!isDefaultRange && (
-          <button
-            onClick={() => { setDateFrom(getMonthStart()); setDateTo(getToday()) }}
-            className="chart-reset-btn"
-          >
-            This month
-          </button>
-        )}
-
-        <div className="currency-toggle-chart">
-          {(['SGD', 'MYR'] as Currency[]).map((cur) => (
-            <button
-              key={cur}
-              onClick={() => setCurrency(cur)}
-              className={`cur-btn-chart${currency === cur ? ' cur-active-chart' : ''}`}
-            >
-              {cur}
-            </button>
-          ))}
-        </div>
-      </div>
-
       {!loading && expenses.length > 0 && (
         <div className="chart-summary">
           <span className="summary-item">
@@ -277,78 +235,6 @@ export default function ExpenseCategoryChart() {
       <style>{`
         .chart-panel {
           padding-bottom: 1rem;
-        }
-
-        .chart-toolbar {
-          display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 0.75rem;
-          margin-bottom: 1.25rem;
-        }
-
-        .filter-date {
-          width: auto;
-          padding: 0.4375rem 0.75rem;
-          font-size: 0.8125rem;
-          background: var(--surface);
-          color: var(--text-2);
-          border: 1px solid var(--border);
-          border-radius: 4px;
-          color-scheme: dark;
-        }
-
-        .filter-date-sep {
-          color: var(--text-3);
-          font-size: 0.875rem;
-        }
-
-        .chart-reset-btn {
-          padding: 0.4375rem 0.75rem;
-          font-size: 0.75rem;
-          font-weight: 500;
-          color: var(--text-3);
-          background: transparent;
-          border: 1px solid var(--border);
-          border-radius: 4px;
-          cursor: pointer;
-          transition: background 0.12s ease, color 0.12s ease;
-        }
-
-        .chart-reset-btn:hover {
-          color: var(--text-1);
-          background: var(--surface-2);
-        }
-
-        .currency-toggle-chart {
-          display: flex;
-          background: var(--surface);
-          border: 1px solid var(--border);
-          border-radius: 4px;
-          overflow: hidden;
-          margin-left: auto;
-        }
-
-        .cur-btn-chart {
-          padding: 0.4375rem 0.875rem;
-          font-size: 0.75rem;
-          font-weight: 500;
-          letter-spacing: 0.04em;
-          color: var(--text-2);
-          background: transparent;
-          border: none;
-          cursor: pointer;
-          transition: background 0.12s ease, color 0.12s ease;
-        }
-
-        .cur-btn-chart:hover {
-          background: var(--surface-2);
-          color: var(--text-1);
-        }
-
-        .cur-active-chart {
-          background: var(--accent-dim) !important;
-          color: var(--accent) !important;
         }
 
         .chart-summary {

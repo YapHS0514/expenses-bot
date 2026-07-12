@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { api } from '@/lib/api'
 import { notifyExpensesChanged } from '@/lib/expensesBus'
+import CategorySelect from '@/components/CategorySelect'
 import type { Category, Currency } from '@/types/expense'
 
 export default function AddExpenseForm() {
@@ -76,25 +77,15 @@ export default function AddExpenseForm() {
     <form onSubmit={handleSubmit} className="expense-form">
       <div className="form-field">
         <label className="form-label" htmlFor="category">Category</label>
-        <select
+        <CategorySelect
           id="category"
           value={form.category}
-          onChange={(e) => set('category', e.target.value)}
+          onChange={(name) => set('category', name)}
+          options={categories}
+          loading={categoriesLoading}
           required
           autoFocus
-          disabled={categoriesLoading || categories.length === 0}
-        >
-          {categoriesLoading && <option value="">Loading categories…</option>}
-          {!categoriesLoading && categories.length === 0 && (
-            <option value="">No categories available</option>
-          )}
-          {!categoriesLoading &&
-            categories.map((c) => (
-              <option key={c.id} value={c.name}>
-                {c.name.toUpperCase()}
-              </option>
-            ))}
-        </select>
+        />
       </div>
 
       <div className="form-row">

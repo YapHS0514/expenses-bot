@@ -183,6 +183,15 @@ textarea::placeholder {
   font-size: 1.25rem !important;
   font-weight: 500;
   letter-spacing: 0.02em;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+/* Hide the browser number-input spinners so the field reads as a plain amount
+   entry — the up/down arrows suggest 1-cent step but users type freely. */
+.amount-input::-webkit-outer-spin-button,
+.amount-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 .currency-toggle-form {
   display: flex;

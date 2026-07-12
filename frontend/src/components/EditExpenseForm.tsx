@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { api } from '@/lib/api'
 import { notifyExpensesChanged } from '@/lib/expensesBus'
+import CategorySelect from '@/components/CategorySelect'
 import type { Category, Currency, Expense } from '@/types/expense'
 
 interface Props {
@@ -68,19 +69,14 @@ export default function EditExpenseForm({ expense, shortId, categories }: Props)
 
       <div className="form-field">
         <label className="form-label" htmlFor="category">Category</label>
-        <select
+        <CategorySelect
           id="category"
           value={form.category}
-          onChange={(e) => set('category', e.target.value)}
+          onChange={(name) => set('category', name)}
+          options={categoryOptions}
           required
           autoFocus
-        >
-          {categoryOptions.map((c) => (
-            <option key={c.id} value={c.name}>
-              {c.name.toUpperCase()}
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       <div className="form-row">
