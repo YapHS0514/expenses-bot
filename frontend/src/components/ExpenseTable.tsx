@@ -98,7 +98,7 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
           align-items: center;
           gap: 0.75rem;
           padding: 4rem 2rem;
-          color: var(--text-3);
+          color: var(--text-2);
           font-size: 0.875rem;
         }
         .table-empty-icon {
@@ -124,7 +124,7 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
           font-weight: 500;
           letter-spacing: 0.08em;
           text-transform: uppercase;
-          color: var(--text-3);
+          color: var(--text-2);
           white-space: nowrap;
           background: var(--surface);
         }
@@ -162,7 +162,7 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
           display: block;
           font-family: var(--font-jetbrains), monospace;
           font-size: 0.6875rem;
-          color: var(--text-3);
+          color: var(--text-2);
           margin-top: 1px;
         }
 
@@ -189,7 +189,7 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
         .currency-tag {
           font-size: 0.625rem;
           letter-spacing: 0.06em;
-          color: var(--text-3);
+          color: var(--text-2);
           margin-top: 1px;
           display: block;
         }
@@ -200,15 +200,15 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
           text-overflow: ellipsis;
           white-space: nowrap;
         }
-        .no-desc { color: var(--text-3); }
+        .no-desc { color: var(--text-2); }
 
         .source-dot { font-size: 0.875rem; cursor: default; }
-        .source-dot.telegram, .source-dot.web { color: var(--text-3); }
+        .source-dot.telegram, .source-dot.web { color: var(--text-2); }
 
         .id-chip {
           font-family: var(--font-jetbrains), monospace;
           font-size: 0.6875rem;
-          color: var(--text-3);
+          color: var(--text-2);
           background: var(--surface-2);
           border: 1px solid var(--border);
           border-radius: 3px;
@@ -232,7 +232,7 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
           border-radius: 4px;
           border: 1px solid var(--border);
           background: var(--surface-2);
-          color: var(--text-3);
+          color: var(--text-2);
           font-size: 0.875rem;
           cursor: pointer;
           text-decoration: none;

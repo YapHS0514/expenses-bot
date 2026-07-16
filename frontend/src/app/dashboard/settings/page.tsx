@@ -272,7 +272,7 @@ export default function SettingsPage() {
         }
         .settings-row dt {
           font-size: 0.75rem;
-          color: var(--text-3);
+          color: var(--text-2);
           letter-spacing: 0.04em;
           text-transform: uppercase;
         }
@@ -319,7 +319,7 @@ export default function SettingsPage() {
         .tg-code-info {
           display: inline-flex;
           align-items: center;
-          color: var(--text-3);
+          color: var(--text-2);
           cursor: help;
         }
         .tg-code-info:hover { color: var(--text-1); }

@@ -277,7 +277,7 @@ export default function DashboardPage() {
 
         .summary-item {
           font-size: 0.75rem;
-          color: var(--text-3);
+          color: var(--text-2);
           letter-spacing: 0.03em;
         }
 
@@ -375,7 +375,7 @@ export default function DashboardPage() {
           align-items: center;
           justify-content: center;
           padding: 4rem;
-          color: var(--text-3);
+          color: var(--text-2);
         }
 
         .loading-pulse {
@@ -398,7 +398,7 @@ export default function DashboardPage() {
 
         .page-info {
           font-size: 0.8125rem;
-          color: var(--text-3);
+          color: var(--text-2);
           font-family: var(--font-jetbrains), monospace;
         }
       `}</style>

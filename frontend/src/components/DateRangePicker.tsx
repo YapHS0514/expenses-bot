@@ -143,7 +143,7 @@ export default function DateRangePicker({ from, to, onChange }: Props) {
           gap: 0.5rem;
         }
         .drp-sep {
-          color: var(--text-3);
+          color: var(--text-2);
           font-size: 0.75rem;
         }
         .dp-root {
@@ -175,7 +175,7 @@ export default function DateRangePicker({ from, to, onChange }: Props) {
         .dp-icon {
           width: 0.875rem;
           height: 0.875rem;
-          color: var(--text-3);
+          color: var(--text-2);
           flex-shrink: 0;
         }
         .dp-trigger:hover .dp-icon {
@@ -224,7 +224,7 @@ export default function DateRangePicker({ from, to, onChange }: Props) {
         }
         .dp-pop .rdp-weekday {
           font-size: 0.6875rem;
-          color: var(--text-3);
+          color: var(--text-2);
           font-weight: 500;
           letter-spacing: 0.06em;
           text-transform: uppercase;
@@ -254,7 +254,7 @@ export default function DateRangePicker({ from, to, onChange }: Props) {
           color: var(--accent);
         }
         .dp-pop .rdp-outside .rdp-day_button {
-          color: var(--text-3);
+          color: var(--text-2);
         }
         .dp-pop .rdp-nav button {
           background: transparent;

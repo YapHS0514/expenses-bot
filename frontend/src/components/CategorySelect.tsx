@@ -165,12 +165,12 @@ export default function CategorySelect({
           letter-spacing: 0.03em;
         }
         .cs-placeholder {
-          color: var(--text-3);
+          color: var(--text-2);
         }
         .cs-chev {
           width: 0.875rem;
           height: 0.875rem;
-          color: var(--text-3);
+          color: var(--text-2);
           flex-shrink: 0;
           transition: transform 0.15s ease, color 0.15s ease;
         }

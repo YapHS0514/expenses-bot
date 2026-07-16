@@ -251,7 +251,7 @@ export default function ExpenseCategoryChart({ fromDate, toDate, currency }: Pro
 
         .chart-summary .summary-item {
           font-size: 0.75rem;
-          color: var(--text-3);
+          color: var(--text-2);
           letter-spacing: 0.03em;
         }
 
@@ -278,7 +278,7 @@ export default function ExpenseCategoryChart({ fromDate, toDate, currency }: Pro
           align-items: center;
           justify-content: center;
           padding: 4rem;
-          color: var(--text-3);
+          color: var(--text-2);
           font-size: 0.875rem;
         }
 
@@ -326,7 +326,7 @@ export default function ExpenseCategoryChart({ fromDate, toDate, currency }: Pro
         .center-cat {
           font-size: 0.6875rem;
           letter-spacing: 0.08em;
-          color: var(--text-3);
+          color: var(--text-2);
         }
 
         .center-amt {
@@ -338,7 +338,7 @@ export default function ExpenseCategoryChart({ fromDate, toDate, currency }: Pro
 
         .center-pct {
           font-size: 0.6875rem;
-          color: var(--text-3);
+          color: var(--text-2);
         }
 
         .chart-breakdown {
@@ -388,7 +388,7 @@ export default function ExpenseCategoryChart({ fromDate, toDate, currency }: Pro
 
         .breakdown-pct {
           font-family: var(--font-jetbrains), monospace;
-          color: var(--text-3);
+          color: var(--text-2);
           min-width: 3.25rem;
           text-align: right;
         }

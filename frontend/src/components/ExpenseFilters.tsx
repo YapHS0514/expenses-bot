@@ -82,7 +82,7 @@ export default function ExpenseFilters({
         .filter-clear {
           font-size: 0.75rem;
           padding: 0.4375rem 0.75rem;
-          color: var(--text-3);
+          color: var(--text-2);
         }
         .filter-clear:hover {
           color: var(--text-1);

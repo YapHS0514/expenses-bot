@@ -293,7 +293,7 @@ export default function ChangePasswordPage() {
         .pw-step-lock {
           margin-left: auto;
           font-size: 0.75rem;
-          color: var(--text-3);
+          color: var(--text-2);
         }
         .pw-step-body {
           display: flex;

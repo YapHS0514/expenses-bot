@@ -131,7 +131,7 @@ function LoginPageInner() {
         }
         .login-forgot-link {
           font-size: 0.6875rem;
-          color: var(--text-3);
+          color: var(--text-2);
           text-decoration: none;
           letter-spacing: 0.02em;
           transition: color 0.15s ease;

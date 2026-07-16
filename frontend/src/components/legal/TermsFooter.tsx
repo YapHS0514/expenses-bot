@@ -17,7 +17,7 @@ export function TermsFooter({ variant }: { variant: Variant }) {
         <style>{`
           .terms-footer-auth {
             font-size: 0.6875rem;
-            color: var(--text-3);
+            color: var(--text-2);
             text-align: center;
             line-height: 1.6;
             margin: 0;
@@ -49,11 +49,11 @@ export function TermsFooter({ variant }: { variant: Variant }) {
           gap: 0.625rem;
           padding: 1.5rem 1rem 2rem;
           font-size: 0.6875rem;
-          color: var(--text-3);
+          color: var(--text-2);
           letter-spacing: 0.04em;
         }
         .terms-footer-shell a {
-          color: var(--text-3);
+          color: var(--text-2);
           text-decoration: none;
           transition: color 0.15s ease;
         }

@@ -816,7 +816,7 @@ const TOUR_CSS = `
   font-family: var(--font-jetbrains), monospace;
   font-size: 0.6875rem;
   letter-spacing: 0.05em;
-  color: var(--text-3);
+  color: var(--text-2);
   margin-right: 0.35rem;
   white-space: nowrap;
 }
