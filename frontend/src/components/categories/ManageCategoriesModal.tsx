@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { api } from '@/lib/api'
 import type { Category } from '@/types/expense'
+import { useFocusTrap } from '@/lib/useFocusTrap'
 
 interface Props {
   open: boolean
@@ -75,6 +76,7 @@ export default function ManageCategoriesModal({ open, onClose, onChange }: Props
   const [rowError, setRowError] = useState<Record<string, string>>({})
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const changedRef = useRef(false)
+  const shellRef = useRef<HTMLDivElement>(null)
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -109,6 +111,9 @@ export default function ManageCategoriesModal({ open, onClose, onChange }: Props
     return () => window.removeEventListener('keydown', onKey)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
+
+  // Trap focus within the dialog shell while open; restore on close.
+  useFocusTrap(shellRef, open)
 
   const anyConfirmActive = confirmDeleteId !== null
   const confirmingCat = useMemo(
@@ -210,7 +215,7 @@ export default function ManageCategoriesModal({ open, onClose, onChange }: Props
         className="mcm-backdrop"
         onClick={handleClose}
       >
-        <div className="mcm-shell" onClick={(e) => e.stopPropagation()}>
+        <div className="mcm-shell" ref={shellRef} onClick={(e) => e.stopPropagation()}>
           <header className="mcm-head">
             <div className="mcm-eyebrow">the ledger</div>
             <h2 className="mcm-title">Your Categories</h2>

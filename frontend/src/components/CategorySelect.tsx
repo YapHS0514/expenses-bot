@@ -2,6 +2,8 @@
 
 import * as React from "react";
 
+import { useListboxNavigation } from "@/lib/useListboxNavigation";
+
 interface Option {
   id: string;
   name: string;
@@ -33,7 +35,11 @@ export default function CategorySelect({
   const [open, setOpen] = React.useState(false);
   const rootRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const listRef = React.useRef<HTMLUListElement>(null);
   const isDisabled = disabled || loading || options.length === 0;
+
+  const listboxId = id ? `${id}-listbox` : "cs-listbox";
+  const optionId = (i: number) => `${listboxId}-opt-${i}`;
 
   const selectedLabel = React.useMemo(() => {
     if (loading) return "Loading categories…";
@@ -41,10 +47,44 @@ export default function CategorySelect({
     return value ? value.toUpperCase() : "Select category";
   }, [loading, options.length, value, emptyLabel]);
 
+  function selectAt(i: number) {
+    const opt = options[i];
+    if (!opt) return;
+    onChange(opt.name);
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
+
+  // Shared listbox keyboard model (Arrow / Home / End / Enter / Escape / Tab).
+  const { activeIndex, setActiveIndex, handleKeyDown } = useListboxNavigation({
+    itemCount: options.length,
+    onSelect: selectAt,
+    onEscape: () => {
+      setOpen(false);
+      triggerRef.current?.focus();
+    },
+    onTab: () => setOpen(false),
+  });
+
+  function openList(toIndex?: number) {
+    const sel = options.findIndex((o) => o.name === value);
+    setActiveIndex(toIndex ?? (sel >= 0 ? sel : 0));
+    setOpen(true);
+  }
+
+  function onTriggerKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    if (isDisabled) return;
+    if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      openList(e.key === "ArrowUp" ? options.length - 1 : undefined);
+    }
+  }
+
   React.useEffect(() => {
     if (autoFocus) triggerRef.current?.focus();
   }, [autoFocus]);
 
+  // Close on outside click.
   React.useEffect(() => {
     if (!open) return;
     function onDown(e: MouseEvent) {
@@ -52,32 +92,41 @@ export default function CategorySelect({
         setOpen(false);
       }
     }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
     document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
+    return () => document.removeEventListener("mousedown", onDown);
   }, [open]);
+
+  // On open, move focus into the listbox (nav is via aria-activedescendant).
+  React.useEffect(() => {
+    if (open) listRef.current?.focus();
+  }, [open]);
+
+  // Keep the highlighted option scrolled into view.
+  React.useEffect(() => {
+    if (!open) return;
+    const el = listRef.current?.children[activeIndex] as HTMLElement | undefined;
+    el?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex]);
 
   return (
     <div className="cs-root" ref={rootRef}>
       {/* Hidden native input keeps the form's `required` validation working
           without shipping a real <select> UI. */}
-      {required && <input type="text" value={value} onChange={() => {}} required tabIndex={-1} aria-hidden className="cs-hidden" />}
+      {required && (
+        <input type="text" value={value} onChange={() => {}} required tabIndex={-1} aria-hidden className="cs-hidden" />
+      )}
 
       <button
         ref={triggerRef}
         id={id}
         type="button"
         className={`cs-trigger${open ? " cs-open" : ""}`}
-        onClick={() => !isDisabled && setOpen((o) => !o)}
+        onClick={() => !isDisabled && (open ? setOpen(false) : openList())}
+        onKeyDown={onTriggerKeyDown}
         disabled={isDisabled}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
       >
         <span className={`cs-label${value ? "" : " cs-placeholder"}`}>{selectedLabel}</span>
         <svg
@@ -95,24 +144,30 @@ export default function CategorySelect({
       </button>
 
       {open && (
-        <ul className="cs-pop" role="listbox">
-          {options.map((opt) => {
-            const active = opt.name === value;
+        <ul
+          className="cs-pop"
+          role="listbox"
+          id={listboxId}
+          aria-label="Categories"
+          tabIndex={-1}
+          ref={listRef}
+          aria-activedescendant={optionId(activeIndex)}
+          onKeyDown={handleKeyDown}
+        >
+          {options.map((opt, i) => {
+            const selected = opt.name === value;
+            const highlighted = i === activeIndex;
             return (
-              <li key={opt.id}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  className={`cs-option${active ? " cs-option-active" : ""}`}
-                  onClick={() => {
-                    onChange(opt.name);
-                    setOpen(false);
-                    triggerRef.current?.focus();
-                  }}
-                >
-                  {opt.name.toUpperCase()}
-                </button>
+              <li
+                key={opt.id}
+                id={optionId(i)}
+                role="option"
+                aria-selected={selected}
+                className={`cs-option${selected ? " cs-option-active" : ""}${highlighted ? " cs-option-hl" : ""}`}
+                onClick={() => selectAt(i)}
+                onMouseEnter={() => setActiveIndex(i)}
+              >
+                {opt.name.toUpperCase()}
               </li>
             );
           })}
@@ -195,6 +250,9 @@ export default function CategorySelect({
           max-height: 16rem;
           overflow-y: auto;
         }
+        .cs-pop:focus {
+          outline: none;
+        }
         .cs-option {
           display: block;
           width: 100%;
@@ -204,13 +262,13 @@ export default function CategorySelect({
           letter-spacing: 0.04em;
           color: var(--text-2);
           background: transparent;
-          border: none;
           border-radius: 4px;
           text-align: left;
           cursor: pointer;
           transition: background 0.1s ease, color 0.1s ease;
         }
-        .cs-option:hover {
+        .cs-option:hover,
+        .cs-option-hl {
           background: var(--surface-2);
           color: var(--text-1);
         }

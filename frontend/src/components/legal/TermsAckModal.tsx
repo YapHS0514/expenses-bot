@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth/AuthProvider'
+import { useFocusTrap } from '@/lib/useFocusTrap'
 
 // One-time consent gate shown on the dashboard when
 // user_settings.terms_accepted_at IS NULL. Fires for:
@@ -17,6 +18,7 @@ export function TermsAckModal() {
   const [checked, setChecked] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const cardRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (loading || !isAuthenticated || checked) return
@@ -51,6 +53,9 @@ export function TermsAckModal() {
     }
   }, [needsAck])
 
+  // Trap focus in the dialog while the blocking gate is up.
+  useFocusTrap(cardRef, needsAck)
+
   async function handleAccept() {
     setSubmitting(true)
     setError('')
@@ -68,7 +73,7 @@ export function TermsAckModal() {
 
   return (
     <div className="terms-ack-overlay" role="dialog" aria-modal="true" aria-labelledby="terms-ack-title">
-      <div className="terms-ack-card">
+      <div className="terms-ack-card" ref={cardRef}>
         <h2 id="terms-ack-title">Terms &amp; Privacy</h2>
         <p>
           We&rsquo;ve published a{' '}

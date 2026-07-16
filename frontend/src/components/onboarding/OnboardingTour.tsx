@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState, useCallback, useLayoutEffect } from 'react'
+import { useEffect, useRef, useState, useCallback, useLayoutEffect } from 'react'
+import { useFocusTrap } from '@/lib/useFocusTrap'
 import { usePathname } from 'next/navigation'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth/AuthProvider'
@@ -35,6 +36,8 @@ export default function OnboardingTour() {
   const [stepIndex, setStepIndex] = useState(0)
   const [rect, setRect] = useState<TargetRect | null>(null)
   const step: TourStep | undefined = tourSteps[stepIndex]
+  const cardRef = useRef<HTMLDivElement>(null)
+  const nextRef = useRef<HTMLButtonElement>(null)
 
   // Reset the "checked" gate when leaving /dashboard so returning here
   // (e.g. via the Replay tour button in Settings) re-fetches the flag.
@@ -137,6 +140,9 @@ export default function OnboardingTour() {
     return () => window.removeEventListener('keydown', onKey)
   }, [run, handleSkip])
 
+  // Trap focus within the tour card while it runs (moves focus to Next).
+  useFocusTrap(cardRef, run, nextRef)
+
   if (!run || !step) return null
 
   const isFirst = stepIndex === 0
@@ -168,6 +174,10 @@ export default function OnboardingTour() {
 
       {/* Card */}
       <div
+        ref={cardRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tour-title"
         className={`tour-card ${isCentered ? 'tour-card-center' : 'tour-card-anchored'}`}
         style={
           isCentered
@@ -196,7 +206,7 @@ export default function OnboardingTour() {
         </div>
 
         <div className="tour-body-area">
-          <h2 className="tour-title">{step.title}</h2>
+          <h2 id="tour-title" className="tour-title">{step.title}</h2>
           <p className="tour-body">{step.content}</p>
         </div>
 
@@ -214,10 +224,10 @@ export default function OnboardingTour() {
               </button>
             )}
             <button
+              ref={nextRef}
               type="button"
               className="tour-next"
               onClick={handleNext}
-              autoFocus
             >
               {isLast ? 'Done' : isFirst ? 'Show me around' : 'Next'}
             </button>

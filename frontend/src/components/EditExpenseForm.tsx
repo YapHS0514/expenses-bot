@@ -94,12 +94,13 @@ export default function EditExpenseForm({ expense, shortId, categories }: Props)
         </div>
         <div className="form-field">
           <label className="form-label">Currency</label>
-          <div className="currency-toggle-form">
+          <div className="currency-toggle-form" role="group" aria-label="Currency">
             {(['SGD', 'MYR'] as Currency[]).map((cur) => (
               <button
                 key={cur}
                 type="button"
                 onClick={() => set('currency', cur)}
+                aria-pressed={form.currency === cur}
                 className={`cur-btn-form${form.currency === cur ? ' cur-active-form' : ''}`}
               >
                 {cur}

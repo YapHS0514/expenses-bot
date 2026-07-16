@@ -105,6 +105,7 @@ export default function SignupPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
+              autoComplete="email"
               required
               autoFocus
             />
@@ -117,6 +118,7 @@ export default function SignupPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="8+ chars, upper + lower + digit + symbol"
                 minLength={8}
+                autoComplete="new-password"
                 required
               />
               <button
@@ -124,7 +126,7 @@ export default function SignupPage() {
                 className="pw-eye"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                tabIndex={-1}
+                aria-pressed={showPassword}
               >
                 <EyeIcon open={showPassword} />
               </button>
@@ -138,6 +140,7 @@ export default function SignupPage() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter password"
                 minLength={8}
+                autoComplete="new-password"
                 required
               />
               <button
@@ -145,7 +148,7 @@ export default function SignupPage() {
                 className="pw-eye"
                 onClick={() => setShowConfirmPassword((v) => !v)}
                 aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                tabIndex={-1}
+                aria-pressed={showConfirmPassword}
               >
                 <EyeIcon open={showConfirmPassword} />
               </button>
