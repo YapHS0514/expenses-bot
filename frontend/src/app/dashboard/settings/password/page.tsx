@@ -132,7 +132,7 @@ export default function ChangePasswordPage() {
                   className="pw-eye"
                   onClick={() => setShowCurrent((v) => !v)}
                   aria-label={showCurrent ? 'Hide password' : 'Show password'}
-                  tabIndex={-1}
+                  aria-pressed={showCurrent}
                 >
                   <EyeIcon open={showCurrent} />
                 </button>
@@ -173,7 +173,7 @@ export default function ChangePasswordPage() {
                   className="pw-eye"
                   onClick={() => setShowNew((v) => !v)}
                   aria-label={showNew ? 'Hide password' : 'Show password'}
-                  tabIndex={-1}
+                  aria-pressed={showNew}
                 >
                   <EyeIcon open={showNew} />
                 </button>
@@ -195,7 +195,7 @@ export default function ChangePasswordPage() {
                   className="pw-eye"
                   onClick={() => setShowConfirm((v) => !v)}
                   aria-label={showConfirm ? 'Hide password' : 'Show password'}
-                  tabIndex={-1}
+                  aria-pressed={showConfirm}
                 >
                   <EyeIcon open={showConfirm} />
                 </button>

@@ -163,11 +163,29 @@ export default function DashboardPage() {
       </div>
 
       <div className="tab-row">
-        <div className="tab-switcher">
+        <div className="tab-switcher" role="tablist" aria-label="Dashboard views">
           {(['analytics', 'entries'] as const).map((tab) => (
             <button
               key={tab}
+              id={`tab-${tab}`}
+              role="tab"
+              aria-selected={activeTab === tab}
+              aria-controls={`panel-${tab}`}
+              tabIndex={activeTab === tab ? 0 : -1}
               onClick={() => setActiveTab(tab)}
+              onKeyDown={(e) => {
+                const tabs = ['analytics', 'entries'] as const
+                const i = tabs.indexOf(activeTab)
+                let next = i
+                if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % tabs.length
+                else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + tabs.length) % tabs.length
+                else if (e.key === 'Home') next = 0
+                else if (e.key === 'End') next = tabs.length - 1
+                else return
+                e.preventDefault()
+                setActiveTab(tabs[next])
+                ;(e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus()
+              }}
               className={`tab-btn${activeTab === tab ? ' tab-active' : ''}`}
               data-tour={tab === 'entries' ? 'entries-tab' : tab === 'analytics' ? 'analytics-tab' : undefined}
             >
@@ -182,11 +200,12 @@ export default function DashboardPage() {
           onChange={(from_date, to_date) => handleFilterChange({ ...filters, from_date, to_date })}
         />
 
-        <div className="currency-toggle">
+        <div className="currency-toggle" role="group" aria-label="Currency filter">
           {(['SGD', 'MYR'] as Currency[]).map((cur) => (
             <button
               key={cur}
               onClick={() => handleFilterChange({ ...filters, currency: cur })}
+              aria-pressed={filters.currency === cur}
               className={`cur-btn${filters.currency === cur ? ' cur-active' : ''}`}
             >
               {cur}
@@ -196,7 +215,12 @@ export default function DashboardPage() {
       </div>
 
       {/* Stay mounted across tab switches so its data isn't refetched every time the user looks at it */}
-      <div style={{ display: activeTab === 'analytics' ? 'block' : 'none' }}>
+      <div
+        id="panel-analytics"
+        role="tabpanel"
+        aria-labelledby="tab-analytics"
+        style={{ display: activeTab === 'analytics' ? 'block' : 'none' }}
+      >
         <ExpenseCategoryChart
           fromDate={filters.from_date ?? ''}
           toDate={filters.to_date ?? ''}
@@ -207,7 +231,7 @@ export default function DashboardPage() {
       <ManageCategoriesModal open={manageOpen} onClose={() => setManageOpen(false)} />
 
       {activeTab === 'entries' && (
-        <>
+        <div id="panel-entries" role="tabpanel" aria-labelledby="tab-entries">
           <ExpenseFilters filters={filters} onChange={handleFilterChange} categories={allCategories} defaultFilters={DEFAULT_FILTERS} />
 
           {error && <div className="dash-error">{error}</div>}
@@ -241,7 +265,7 @@ export default function DashboardPage() {
               </button>
             </div>
           )}
-        </>
+        </div>
       )}
 
       <style>{`

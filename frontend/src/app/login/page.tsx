@@ -79,6 +79,7 @@ function LoginPageInner() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
+          autoComplete="email"
           required
           autoFocus
         />
@@ -92,6 +93,7 @@ function LoginPageInner() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="••••••••"
+          autoComplete="current-password"
           required
         />
         {error && (

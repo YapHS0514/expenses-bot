@@ -22,7 +22,7 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
 
   return (
     <div className="table-wrap">
-      <table className="table">
+      <table className="table" aria-label="Expenses">
         <thead>
           <tr>
             <th className="col-date">Date</th>
@@ -31,7 +31,7 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
             <th className="col-desc">Description</th>
             <th className="col-source">Via</th>
             <th className="col-id">ID</th>
-            <th className="col-actions" />
+            <th className="col-actions"><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
@@ -56,7 +56,7 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
                   {exp.description || <span className="no-desc">—</span>}
                 </td>
                 <td className="col-source" data-label="Via">
-                  <span className={`source-dot ${exp.source}`} title={exp.source}>
+                  <span className={`source-dot ${exp.source}`} role="img" aria-label={`Added via ${exp.source}`} title={exp.source}>
                     {exp.source === 'telegram' ? '✈' : '⌨'}
                   </span>
                 </td>

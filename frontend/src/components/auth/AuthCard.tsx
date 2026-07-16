@@ -7,7 +7,7 @@ export function AuthCard({ children }: { children: React.ReactNode }) {
     <div className="login-root">
       <div className="login-card">
         <div className="login-brand">
-          <span className="login-brand-name">THE LEDGER</span>
+          <h1 className="login-brand-name">THE LEDGER</h1>
           <span className="login-brand-sub">Personal expense tracker</span>
         </div>
 
@@ -45,6 +45,7 @@ export function AuthCard({ children }: { children: React.ReactNode }) {
           text-align: center;
         }
         .login-brand-name {
+          margin: 0;
           font-family: var(--font-playfair), serif;
           font-size: 2rem;
           font-weight: 600;
