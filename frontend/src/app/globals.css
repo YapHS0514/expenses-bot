@@ -212,7 +212,7 @@ textarea::placeholder {
   border: 1px solid var(--border);
   border-radius: 4px;
   overflow: hidden;
-  height: 42px;
+  height: 44px;
 }
 .cur-btn-form {
   padding: 0 1.25rem;

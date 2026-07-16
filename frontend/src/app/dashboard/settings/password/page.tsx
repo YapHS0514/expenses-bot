@@ -334,6 +334,10 @@ export default function ChangePasswordPage() {
         }
         .pw-eye:hover { color: var(--text-1); }
         .pw-eye:disabled { opacity: 0.4; cursor: not-allowed; }
+        /* ≥44px touch target on coarse pointers — transparent button, icon stays centered. */
+        @media (pointer: coarse) {
+          .pw-eye { width: 2.75rem; height: 2.75rem; }
+        }
         .pw-validate, .pw-submit {
           margin-top: 0.25rem;
           justify-content: center;

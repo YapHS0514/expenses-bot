@@ -40,6 +40,17 @@ export function TermsAckModal() {
     }
   }, [isAuthenticated, loading, checked])
 
+  // Lock body scroll while the blocking gate is up so the dashboard behind
+  // can't be scrolled past the modal.
+  useEffect(() => {
+    if (!needsAck) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [needsAck])
+
   async function handleAccept() {
     setSubmitting(true)
     setError('')
@@ -96,6 +107,8 @@ export function TermsAckModal() {
         .terms-ack-card {
           width: 100%;
           max-width: 440px;
+          max-height: 90vh;
+          overflow-y: auto;
           background: var(--surface);
           border: 1px solid var(--border);
           border-radius: 8px;
