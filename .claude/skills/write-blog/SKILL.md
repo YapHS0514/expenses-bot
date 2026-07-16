@@ -12,7 +12,7 @@ The output is a Markdown file in `blog/<slug>.md` at the repo root. The user cop
 ## Workflow
 
 1. Interview the user (three questions, one message).
-2. Confirm the deep-dive topic if the user gave more than one.
+2. Confirm the deep-dive topic if the user gave more than one, then ask the anecdote follow-up.
 3. Deep-dive into the repo, scoped to that topic.
 4. Draft the post using the section template below.
 
@@ -31,6 +31,12 @@ After they answer, if question 3 produced multiple points, confirm which ONE is 
 > "You listed X, Y, and Z. Which one should be the actual deep dive — the section that teaches another dev something? The others get a sentence or two in 'Key technical decisions.'"
 
 Don't proceed without a clear deep-dive topic. A post without a focus reads flat.
+
+**Then, in a second message, ask the anecdote follow-up:**
+
+> "One more before I draft — what's a specific scene, feeling, or line from building this you'd want in the post? A moment you remember, a phrase you say to yourself, something silly. Even one sentence is fine."
+
+Splitting this off the analytical questions is deliberate. Bundled into the first message, users treat it as a fourth checklist item and answer generically. Asked after they've warmed up, they hand you the actual texture — self-quotes, cultural markers, physical details. That texture can't be reverse-engineered from repo grep and is the difference between "I built it because tracking is hard" and the user's own voice.
 
 ## Step 2 — Deep-dive research
 
@@ -108,6 +114,8 @@ Total: **600–900 words**.
 - Show reasoning, not just outcomes. "I first tried Y, but hit Z, so I moved to X" beats "I used X."
 - Admit gaps. "I haven't shipped RLS yet — that's next" beats pretending it's done.
 - **Show don't tell.** Instead of "I learned a lot about CSRF," name the actual mechanism: "I learned that a same-origin check plus a double-submit cookie catches almost everything without needing per-form tokens."
+- **Preserve the user's own phrases from the interview verbatim** — local idioms, self-mockery, code-switching, informal cadence, physical details (a food name, a habit, a place). If they said "PLEASE HONG SHENG" or "$7 lunch" or "chicken_rice", those exact tokens go in the draft unchanged. Polishing them into generic writing is the failure mode.
+- **Frame the deep dive as a discovery arc, not a lecture.** Prefer "As I read up on X, I kept running into Y and Z" over "Y is when an attacker does Z." The reader should feel they're learning alongside the writer. Reuse a phrase from the anecdote answer as the bridge into the deep dive if it fits.
 
 **Phrases to avoid** — these are AI-blog tells and immediately flatten the voice:
 - "in today's fast-paced world", "leveraged", "robust", "seamless", "cutting-edge", "delve into"
@@ -133,3 +141,5 @@ Before handing the file back, do a quick self-check:
 - Word count within 600–900? If way over, tighten "How I built it" first — it's the section that bloats.
 - Any of the phrases-to-avoid slipped in? Rewrite them.
 - Does the deep-dive section teach something specific, or does it just describe? If the latter, add the one detail that turns description into insight (a number, a failure mode, a comparison to what didn't work).
+- Does "Why I built this" contain at least one concrete scene, self-quote, or physical detail (an object, a place, a habit, a food)? If it opens with "Every X felt like Y" or similar abstract framing, rewrite it with a phrase from the anecdote answer.
+- Does the deep-dive open as discovery ("as I read up on X, I kept running into Y") rather than a textbook definition of the attack/pattern? If it opens like a lecture, rewrite the first paragraph.

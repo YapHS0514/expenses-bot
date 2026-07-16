@@ -23,11 +23,18 @@ out/
 *.log
 
 # Local planning docs (kept out of history)
+Summary.md
+Plan.md
 PLAN.md
 plans/
 Session Log.md
 .archive/
 CLAUDE.md
+
+# Impeccable design-skill artifacts (local until final repo cleanup)
+PRODUCT.md
+DESIGN.md
+.impeccable/
 
 #mcp config
 .mcp.json

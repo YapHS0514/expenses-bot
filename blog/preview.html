@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cookie-based auth in Next.js — killing XSS and CSRF</title>
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --fg: #1a1a1a;
+    --muted: #6b6b6b;
+    --accent: #2b5bd6;
+    --code-bg: #1e2130;
+    --code-fg: #e6e6e6;
+    --border: #e6e2d9;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+    line-height: 1.65;
+    font-size: 17px;
+  }
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 4rem 1.5rem 6rem;
+  }
+  .meta {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .meta .tags {
+    margin-top: 0.5rem;
+  }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    background: #eee9dd;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    margin-right: 4px;
+    color: #555;
+  }
+  h1 {
+    font-size: 2.1rem;
+    line-height: 1.25;
+    margin: 0 0 0.75rem;
+    letter-spacing: -0.01em;
+  }
+  h2 {
+    font-size: 1.4rem;
+    margin: 2.5rem 0 0.75rem;
+    letter-spacing: -0.005em;
+  }
+  p { margin: 0 0 1rem; }
+  strong { font-weight: 600; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: "SF Mono", Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 0.88em;
+    background: #eee9dd;
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    padding: 1rem 1.2rem;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    margin: 1.25rem 0 1.5rem;
+  }
+  pre code {
+    background: transparent;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+  .comment { color: #7a8ba5; font-style: italic; }
+  .keyword { color: #c792ea; }
+  .string { color: #c3e88d; }
+  .fn { color: #82aaff; }
+  footer {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cookie-based auth in Next.js — killing XSS and CSRF in a personal expense tracker</h1>
+  <div class="meta">
+    2026-07-09 · ~4 min read
+    <div class="tags">
+      <span class="tag">nextjs</span>
+      <span class="tag">fastapi</span>
+      <span class="tag">supabase</span>
+      <span class="tag">csrf</span>
+      <span class="tag">xss</span>
+    </div>
+  </div>
+
+  <h2>Why I built this</h2>
+  <p>As every semester begins, I always tell myself: "This sem is <em>the</em> sem, I keep track of ALL my expenses, so I can plan my financials better in the future! PLEASE HONG SHENG!" And yet, every expense tracker in the app store that I've tried just felt like too much work. Open the app, tap "add", pick a category from a dropdown, type the amount, type a description, hit confirm. By the time I'd done all that, I'd already talked myself out of logging the $7 lunch.</p>
+  <p>Therefore, I wanted a functionality where I could send a one-liner text to someone / something and it would help me keep track of my expenses, plus point if the messaging platform was one that I frequently used. So the first version was just a Telegram bot: <code>/food 6.30 chicken_rice</code> from the messenger, a webhook on FastAPI, row inserted in Supabase. I built it as a proof of concept, yet surprisingly, I actually used it every day because of how convenient it was. Whenever I replied a friend's inbox on Telegram, I would see the "Expenses_Bot" pinned at the top of my conversations, constantly serving as a reminder to log that meal or log that shopping spree last Sunday. That's when the project stopped feeling like a throwaway POC — if a rough Telegram bot was already changing my own habit, it was worth building out properly: a web dashboard for end-of-day analytics, and the security posture to match if I ever wanted to open it up to friends. Everything after that first commit was learning how to make a solo-built app actually safe to host.</p>
+
+  <h2>What I wanted to learn</h2>
+  <p>The Telegram side taught me webhooks and FastAPI over a couple of weekends. What I hadn't touched before was the boring, load-bearing stuff: proper auth beyond "store the JWT in localStorage," multi-tenant Postgres with Row-Level Security, distributed tracing across two services, rate limiting that actually works under a distributed deploy, and containerizing the backend for Fly.io. Most of these are the things a coursework project never forces you to get right.</p>
+  <p>Auth was where I started — because getting it wrong is the fastest way to leak everyone's data. As I read up on how to actually harden a login session, I kept running into the same two names: <strong>XSS</strong> and <strong>CSRF</strong>. Two attacks I'd heard mentioned in lectures but never actually defended against in a real project. The rest of this post is basically the summary of what I figured out and how it ended up in the codebase.</p>
+
+  <h2>How I built it</h2>
+  <p>The stack ended up as <strong>Next 16</strong> (React 19) on Vercel for the web app, <strong>FastAPI 0.115</strong> on Fly.io for the API and Telegram webhook, and <strong>Supabase</strong> for Postgres + auth. Sentry catches errors and traces across both. Upstash Redis backs the rate limiter. Everything is a monorepo with a <code>frontend/</code> and <code>backend/</code> folder.</p>
+  <p>The web dashboard doesn't talk to the FastAPI backend directly. Instead, browser → Next.js route handlers → (Supabase or FastAPI). This "Next as proxy" pattern is the whole reason cookie auth is even viable — the browser only ever sees my own origin, so I can lock cookies to <code>sameSite: 'strict'</code> and the FastAPI backend never has to reason about CORS credentials.</p>
+  <p>Every mutating route (<code>POST</code>, <code>PUT</code>, <code>DELETE</code>) inside <code>frontend/src/app/api/**</code> runs the same two guards before touching Supabase: an origin check and a CSRF check. That's the piece worth explaining.</p>
+
+  <h2>Key technical decisions</h2>
+  <p><strong>Cookie-based auth, and the two attacks that made me pick it.</strong></p>
+  <p>My first instinct was the thing every tutorial does: log in, get a JWT back, stash it in <code>localStorage</code>, attach it to every fetch as a <code>Bearer</code> header. Clean, obvious, and the exact pattern XSS eats for breakfast.</p>
+  <p>The way XSS finally clicked for me wasn't the injected <code>&lt;script&gt;</code> tag itself — it was realizing that once <em>any</em> attacker JS runs on my page, it has the exact same powers my own code does. It can read <code>localStorage</code>. It can call my own API routes. One unsanitized markdown render, one compromised npm dep, one <code>dangerouslySetInnerHTML</code> I forgot about, and that's the whole session posted to <code>attacker.com</code> before I've noticed anything is wrong.</p>
+  <p>So the token needed to live somewhere JavaScript literally couldn't reach. That's what <code>httpOnly</code> cookies are for — the browser holds them, sends them automatically, but refuses to hand them to any script on the page. XSS can still ruin my day in other ways (a fake login form, a keylogger on the password field), but it can't lift the token anymore.</p>
+  <p>Then I hit the second problem, which I honestly didn't see coming. Cookies get sent automatically on <em>every</em> request to my origin — including requests triggered by pages I didn't write. An attacker builds a page that auto-submits a form to <code>myapp.com/api/expenses</code>, the victim visits it, and their browser cheerfully attaches the session cookie. The request looks legitimate to my backend because, from the cookie's perspective, it is. That's CSRF, and it's basically the price you pay for moving the token where the browser manages it.</p>
+  <p>The fix I landed on is two layers, because one layer felt too clever to trust on its own.</p>
+
+<pre><code><span class="comment">// Layer 1: Origin header. Browsers always send it on mutations</span>
+<span class="comment">// and cannot be spoofed from an attacker's page.</span>
+<span class="keyword">export function</span> <span class="fn">assertSameOrigin</span>(request: NextRequest): NextResponse | <span class="keyword">null</span> {
+  <span class="keyword">const</span> origin = request.headers.get(<span class="string">'origin'</span>)
+  <span class="keyword">if</span> (!origin) <span class="keyword">return</span> NextResponse.json({ error: <span class="string">'Missing origin'</span> }, { status: <span class="string">403</span> })
+  <span class="keyword">if</span> (!<span class="fn">allowedOrigins</span>().has(origin)) {
+    <span class="keyword">return</span> NextResponse.json({ error: <span class="string">'Bad origin'</span> }, { status: <span class="string">403</span> })
+  }
+  <span class="keyword">return null</span>
+}</code></pre>
+
+  <p>The Origin check alone kills the textbook CSRF flow — the attacker's page has an <code>attacker.com</code> origin, my allowlist only knows about mine. But I didn't want one header to be the whole defense, so on top of it I use a double-submit cookie: on login I set a <em>non-httpOnly</em> <code>csrf_token</code> cookie with 32 random bytes. The client is <em>supposed</em> to read that one, echoes it back as an <code>X-CSRF-Token</code> header on every mutation, and the server confirms header equals cookie. An attacker page can still fire the request, but it can't read the cookie to build the header, so the check fails.</p>
+  <p>The last piece I picked up on was cookie hardening — the settings that quietly do a lot of the work. <code>sameSite: 'strict'</code> means the browser won't send the cookie on cross-site navigations at all, which turns off half of CSRF at the browser layer before my code ever runs. <code>secure: true</code> in production so it never travels over plain HTTP. And path scoping: the access token is scoped to <code>/api</code>, but the refresh token is scoped narrower to <code>/api/auth</code>. That last one felt paranoid until I thought about it — the refresh token is the long-lived one, so I want it to appear on exactly one endpoint (<code>/api/auth/refresh</code>) and nowhere else. If I ever ship a bug in a random <code>/api/expenses</code> handler that logs headers or leaks cookies, the refresh token simply isn't in that request to leak.</p>
+  <p><strong>Callouts</strong> — three other decisions I'd cover in longer posts. <strong>RLS</strong>: I install a per-request Supabase client with the user's JWT via a Python <code>ContextVar</code>, so Postgres itself enforces <code>auth.uid() = user_id</code> on every row read — application bugs can't leak another tenant's data. <strong>Distributed tracing</strong>: <code>@sentry/nextjs</code> on the front, <code>sentry-sdk[fastapi]</code> on the back, with <code>sentry-trace</code> and <code>baggage</code> headers propagated on every proxy call — a single error surfaces as one waterfall across both services. <strong>Rate limits</strong>: Upstash sliding-window at 5 login attempts per 15 minutes, keyed by IP + email so an attacker can't lock a user out by hammering their address.</p>
+
+  <h2>What's next</h2>
+  <p>The auth surface feels solid but the app doesn't. Still on the list: a trash view with a 30-day soft-delete purge cron, a Content Security Policy header composed with <code>withSentryConfig</code>, and Cloudflare in front of Vercel for DDoS + a Telegram-IP allowlist on the webhook. Nothing here is a "learn a new concept" task — it's execution — but that's the point. I picked this project so the boring parts had to get done.</p>
+</main>
+<footer>
+  Preview served from <code>blog/preview.html</code>. Copy the markdown at <code>blog/cookie-auth-vs-xss-csrf.md</code> into your portfolio when ready.
+</footer>
+</body>
+</html>
