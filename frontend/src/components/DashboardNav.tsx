@@ -115,7 +115,7 @@ export default function DashboardNav() {
         }
         .nav-email {
           font-size: 0.75rem;
-          color: var(--text-3);
+          color: var(--text-2);
           letter-spacing: 0.02em;
         }
         .nav-menu {

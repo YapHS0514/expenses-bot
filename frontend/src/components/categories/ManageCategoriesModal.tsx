@@ -462,7 +462,7 @@ const MODAL_CSS = `
   justify-content: center;
   background: transparent;
   border: 1px solid transparent;
-  color: var(--text-3);
+  color: var(--text-2);
   cursor: pointer;
   border-radius: 2px;
   transition: color 140ms ease, border-color 140ms ease;
@@ -574,7 +574,7 @@ const MODAL_CSS = `
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--text-3);
+  color: var(--text-2);
   cursor: pointer;
   border-radius: 999px;
   transition: color 140ms ease, background 140ms ease, transform 140ms ease;
@@ -632,7 +632,7 @@ const MODAL_CSS = `
 }
 .mcm-empty-sub {
   font-size: 0.75rem;
-  color: var(--text-3);
+  color: var(--text-2);
   letter-spacing: 0.03em;
 }
 
@@ -680,7 +680,7 @@ const MODAL_CSS = `
   transition: border-color 160ms ease;
 }
 .mcm-add-input.mcm-add-input::placeholder {
-  color: var(--text-3);
+  color: var(--text-2);
   font-family: var(--font-playfair), Georgia, serif;
   font-style: italic;
   letter-spacing: 0;

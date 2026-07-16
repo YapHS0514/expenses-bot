@@ -45,7 +45,7 @@ export default function EditExpenseLoader({ shortId }: { shortId: string }) {
       <div className="loader-state">
         <span className="loader-pulse">Loading…</span>
         <style>{`
-          .loader-state { display:flex; justify-content:center; padding:2rem; color:var(--text-3); }
+          .loader-state { display:flex; justify-content:center; padding:2rem; color: var(--text-2); }
           .loader-pulse { animation: pulse 1.4s ease-in-out infinite; font-size:0.875rem; }
           @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
         `}</style>

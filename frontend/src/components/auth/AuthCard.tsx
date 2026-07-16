@@ -106,7 +106,7 @@ export function AuthCard({ children }: { children: React.ReactNode }) {
           background: var(--surface);
           padding: 0 0.75rem;
           font-size: 0.6875rem;
-          color: var(--text-3);
+          color: var(--text-2);
           letter-spacing: 0.06em;
           text-transform: uppercase;
         }

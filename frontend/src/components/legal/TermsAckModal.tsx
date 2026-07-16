@@ -119,7 +119,7 @@ export function TermsAckModal() {
         }
         .terms-ack-fine {
           font-size: 0.75rem !important;
-          color: var(--text-3) !important;
+          color: var(--text-2) !important;
         }
         .terms-ack-card a {
           color: var(--accent);

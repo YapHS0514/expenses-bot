@@ -142,7 +142,7 @@ export default function EditExpenseForm({ expense, shortId, categories }: Props)
         }
         .edit-meta-label {
           font-size: 0.75rem;
-          color: var(--text-3);
+          color: var(--text-2);
           text-transform: uppercase;
           letter-spacing: 0.06em;
         }

@@ -231,7 +231,7 @@ export default function PrivacyPage() {
           font-size: 0.75rem;
           text-transform: uppercase;
           letter-spacing: 0.08em;
-          color: var(--text-3);
+          color: var(--text-2);
         }
         .legal-card section {
           margin-bottom: 1.75rem;
@@ -267,7 +267,7 @@ export default function PrivacyPage() {
           justify-content: center;
           gap: 0.75rem;
           font-size: 0.8125rem;
-          color: var(--text-3);
+          color: var(--text-2);
         }
       `}</style>
     </div>
