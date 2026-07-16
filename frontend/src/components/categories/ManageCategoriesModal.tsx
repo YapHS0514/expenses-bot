@@ -425,6 +425,14 @@ const MODAL_CSS = `
   border-radius: 2px;
   pointer-events: none;
 }
+/* Phones: drop the fixed square so wrapping chips size to content instead of
+   forcing internal scroll on short/landscape viewports. */
+@media (max-width: 640px) {
+  .mcm-shell {
+    aspect-ratio: auto;
+    max-height: 88vh;
+  }
+}
 
 /* Header ───────────────────────────────────────── */
 .mcm-head {

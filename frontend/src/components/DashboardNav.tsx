@@ -139,6 +139,10 @@ export default function DashboardNav() {
           color: var(--text-1);
           border-color: var(--border);
         }
+        /* ≥44px touch target on coarse pointers — visual size unchanged on desktop. */
+        @media (pointer: coarse) {
+          .nav-gear { width: 44px; height: 44px; }
+        }
         .nav-dropdown {
           position: absolute;
           top: calc(100% + 6px);

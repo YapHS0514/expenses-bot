@@ -39,40 +39,41 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
             const shortId = exp.id.slice(0, 8)
             return (
               <tr key={exp.id} className="table-row">
-                <td className="col-date cell-date">
+                <td className="col-date cell-date" data-label="Date">
                   <span className="cell-date-day">{formatDate(exp.created_at)}</span>
                   <span className="cell-date-time">{formatTime(exp.created_at)}</span>
                 </td>
-                <td className="col-category">
+                <td className="col-category" data-label="Category">
                   <span className="category-chip">{exp.category.toUpperCase()}</span>
                 </td>
-                <td className="col-amount">
+                <td className="col-amount" data-label="Amount">
                   <span className={`amount ${exp.currency === 'SGD' ? 'sgd' : 'myr'}`}>
                     {formatAmount(exp.amount, exp.currency)}
                   </span>
                   <span className="currency-tag">{exp.currency}</span>
                 </td>
-                <td className="col-desc cell-desc">
+                <td className="col-desc cell-desc" data-label="Description">
                   {exp.description || <span className="no-desc">—</span>}
                 </td>
-                <td className="col-source">
+                <td className="col-source" data-label="Via">
                   <span className={`source-dot ${exp.source}`} title={exp.source}>
                     {exp.source === 'telegram' ? '✈' : '⌨'}
                   </span>
                 </td>
-                <td className="col-id">
+                <td className="col-id" data-label="ID">
                   <code className="id-chip">{shortId}</code>
                 </td>
                 <td className="col-actions">
                   <div className="row-actions">
                     {/* Pass full UUID — backend uses .eq() instead of LIKE filter */}
-                    <Link href={`/dashboard/edit/${exp.id}`} className="action-btn edit-btn" title="Edit">
+                    <Link href={`/dashboard/edit/${exp.id}`} className="action-btn edit-btn" aria-label={`Edit ${exp.category} expense`} title="Edit">
                       ✎
                     </Link>
                     <button
                       onClick={() => onDelete(exp.id)}
                       className="action-btn delete-btn"
                       disabled={deleting === exp.id}
+                      aria-label={`Delete ${exp.category} expense`}
                       title="Delete"
                     >
                       {deleting === exp.id ? '…' : '✕'}
@@ -135,7 +136,10 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
         }
         .table-row:last-child { border-bottom: none; }
         .table-row:hover { background: var(--surface); }
-        .table-row:hover .row-actions { opacity: 1; }
+        /* P0: reveal row actions on hover AND keyboard focus — opacity:0 alone
+           left Edit/Delete unreachable for keyboard users. */
+        .table-row:hover .row-actions,
+        .table-row:focus-within .row-actions { opacity: 1; }
 
         .table td {
           padding: 0.75rem 1rem;
@@ -222,6 +226,10 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
           opacity: 0;
           transition: opacity 0.15s ease;
         }
+        /* Touch devices can't hover — keep actions permanently visible. */
+        @media (hover: none) {
+          .row-actions { opacity: 1; }
+        }
 
         .action-btn {
           width: 28px;
@@ -249,6 +257,56 @@ export default function ExpenseTable({ expenses, onDelete, deleting }: Props) {
           border-color: var(--red);
         }
         .delete-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* ≥44px touch targets on coarse pointers — visual size unchanged on desktop. */
+        @media (pointer: coarse) {
+          .action-btn { width: 44px; height: 44px; }
+        }
+
+        /* Stacked-card layout on phones — the 7-column table overflows otherwise.
+           Header row is visually hidden; each cell shows its data-label instead. */
+        @media (max-width: 640px) {
+          .table-wrap { overflow-x: visible; border: none; border-radius: 0; }
+          .table thead {
+            position: absolute;
+            width: 1px; height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+          }
+          .table, .table tbody, .table-row, .table td { display: block; width: 100%; }
+          .table-row {
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+            padding: 0.25rem 0.875rem;
+          }
+          .table-row:hover { background: transparent; }
+          .table td {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            width: auto;
+            max-width: none;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border);
+          }
+          .table-row td:last-child { border-bottom: none; }
+          .table td::before {
+            content: attr(data-label);
+            flex: 0 0 auto;
+            font-size: 0.6875rem;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-2);
+          }
+          .cell-desc { white-space: normal; text-align: right; }
+          .col-actions { justify-content: flex-end; }
+          .col-actions::before { content: none; }
+          .row-actions { opacity: 1; }
+        }
       `}</style>
     </div>
   )

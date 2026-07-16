@@ -218,6 +218,10 @@ export default function SignupPage() {
         .pw-eye:hover {
           color: var(--text-1);
         }
+        /* ≥44px touch target on coarse pointers — icon stays centered, button is transparent. */
+        @media (pointer: coarse) {
+          .pw-eye { width: 2.75rem; height: 2.75rem; }
+        }
         .terms-consent {
           display: flex;
           align-items: flex-start;
@@ -230,9 +234,9 @@ export default function SignupPage() {
         }
         .terms-consent input[type="checkbox"] {
           flex-shrink: 0;
-          margin-top: 0.1875rem;
-          width: 0.875rem;
-          height: 0.875rem;
+          margin-top: 0.125rem;
+          width: 1.125rem;
+          height: 1.125rem;
           accent-color: var(--accent);
           cursor: pointer;
         }
