@@ -103,7 +103,6 @@ export function TermsAckModal() {
           inset: 0;
           z-index: 200;
           background: rgba(0, 0, 0, 0.72);
-          backdrop-filter: blur(3px);
           display: flex;
           align-items: center;
           justify-content: center;

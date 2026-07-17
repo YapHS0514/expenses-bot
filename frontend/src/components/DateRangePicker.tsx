@@ -247,7 +247,7 @@ export default function DateRangePicker({ from, to, onChange }: Props) {
         .dp-pop .rdp-selected .rdp-day_button,
         .dp-pop .rdp-selected .rdp-day_button:hover {
           background: var(--text-1);
-          color: #0f0f0f;
+          color: var(--surface);
           font-weight: 500;
         }
         .dp-pop .rdp-today:not(.rdp-selected) .rdp-day_button {
