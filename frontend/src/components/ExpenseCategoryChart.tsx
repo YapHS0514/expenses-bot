@@ -291,6 +291,11 @@ export default function ExpenseCategoryChart({ fromDate, toDate, currency }: Pro
           50% { opacity: 1; }
         }
 
+        /* Reduced motion: no perpetual pulse — hold the label fully legible. */
+        @media (prefers-reduced-motion: reduce) {
+          .loading-pulse { animation: none; opacity: 1; }
+        }
+
         .chart-body {
           display: grid;
           grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -314,7 +319,7 @@ export default function ExpenseCategoryChart({ fromDate, toDate, currency }: Pro
           position: absolute;
           top: 50%;
           left: 50%;
-          transform: translate(-50%, -50%) rotateX(-28deg);
+          transform: translate(-50%, -50%);
           display: flex;
           flex-direction: column;
           align-items: center;
