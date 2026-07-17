@@ -5,21 +5,8 @@ import { PieChart } from '@mui/x-charts/PieChart'
 import { ThemeProvider, createTheme } from '@mui/material/styles'
 import { api } from '@/lib/api'
 import { formatAmount } from '@/lib/utils'
+import { CHART_PALETTE } from '@/lib/chartColors'
 import type { Currency, Expense } from '@/types/expense'
-
-// Base palette pulled from the design system's CSS custom properties, plus a
-// few generated complementary tones (desaturated/lightened variants of the
-// accent) so charts with more categories than base colors still read clearly.
-// Resolved to concrete hex values (not `var(...)`) since MUI X Charts reads
-// series colors outside the component's own CSS cascade (e.g. in the legend/tooltip portal).
-const BASE_COLORS = [
-  '#c9942b', // --accent
-  '#22c55e', // --sgd
-  '#3b82f6', // --myr
-  '#a855f7', // complementary violet
-  '#e0b65c', // lightened accent
-  '#5eead4', // complementary teal
-]
 
 // Scoped dark theme so MUI's tooltip/legend match "THE LEDGER" design system
 // instead of Material's default light palette.
@@ -113,7 +100,7 @@ export default function ExpenseCategoryChart({ fromDate, toDate, currency }: Pro
         id: slice.category,
         value: slice.amount,
         label: slice.category.toUpperCase(),
-        color: BASE_COLORS[i % BASE_COLORS.length],
+        color: CHART_PALETTE[i % CHART_PALETTE.length],
       })),
     [slices]
   )
@@ -222,7 +209,7 @@ export default function ExpenseCategoryChart({ fromDate, toDate, currency }: Pro
                 onMouseEnter={() => setActiveIndex(i)}
                 onMouseLeave={() => setActiveIndex(null)}
               >
-                <span className="breakdown-dot" style={{ background: BASE_COLORS[i % BASE_COLORS.length] }} />
+                <span className="breakdown-dot" style={{ background: CHART_PALETTE[i % CHART_PALETTE.length] }} />
                 <span className="breakdown-cat">{slice.category.toUpperCase()}</span>
                 <span className="breakdown-amount">{formatAmount(slice.amount, currency)}</span>
                 <span className="breakdown-pct">{slice.percentage.toFixed(1)}%</span>

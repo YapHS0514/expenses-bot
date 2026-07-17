@@ -673,8 +673,6 @@ const TOUR_CSS = `
   inset: 0;
   z-index: 9998;
   background: rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(1px);
-  -webkit-backdrop-filter: blur(1px);
   animation: tour-fade 220ms ease-out both;
 }
 
@@ -873,7 +871,7 @@ const TOUR_CSS = `
 
 .tour-next {
   background: var(--accent);
-  color: #0f0f0f;
+  color: var(--on-accent);
   border: 1px solid var(--accent);
   font-family: var(--font-ibm-plex), sans-serif;
   font-size: 0.6875rem;
@@ -887,8 +885,8 @@ const TOUR_CSS = `
   white-space: nowrap;
 }
 .tour-next:hover {
-  background: #e0a830;
-  border-color: #e0a830;
+  background: var(--accent-lift);
+  border-color: var(--accent-lift);
 }
 
 @keyframes tour-fade {

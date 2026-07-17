@@ -403,8 +403,6 @@ const MODAL_CSS = `
   padding: 1.25rem;
   background:
     radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.82) 100%);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
   animation: mcm-fade 180ms ease-out both;
 }
 
@@ -723,7 +721,7 @@ const MODAL_CSS = `
 }
 .mcm-add-btn:hover {
   background: var(--accent);
-  color: #0f0f0f;
+  color: var(--on-accent);
 }
 
 .mcm-add-error {
