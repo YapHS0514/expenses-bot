@@ -12,7 +12,7 @@ import { announceLogin } from '@/lib/auth/AuthProvider'
 
 export default function AuthCallbackPage() {
   return (
-    <Suspense fallback={<div style={{ padding: '4rem 2rem', textAlign: 'center', color: 'var(--text-2)' }}>Signing you in…</div>}>
+    <Suspense fallback={<div role="status" style={{ padding: '4rem 2rem', textAlign: 'center', color: 'var(--text-2)' }}>Signing you in…</div>}>
       <AuthCallbackInner />
     </Suspense>
   )
@@ -77,7 +77,7 @@ function AuthCallbackInner() {
 
   if (error) {
     return (
-      <div style={{ padding: '4rem 2rem', maxWidth: 480, margin: '0 auto', color: 'var(--text-1)' }}>
+      <div role="alert" style={{ padding: '4rem 2rem', maxWidth: 480, margin: '0 auto', color: 'var(--text-1)' }}>
         <h1 style={{ fontSize: '1.25rem', marginBottom: '0.75rem' }}>Sign-in failed</h1>
         <p style={{ fontSize: '0.875rem', color: 'var(--text-2)' }}>{error}</p>
         <p style={{ fontSize: '0.8125rem', marginTop: '1rem' }}>
@@ -88,7 +88,7 @@ function AuthCallbackInner() {
   }
 
   return (
-    <div style={{ padding: '4rem 2rem', textAlign: 'center', color: 'var(--text-2)' }}>
+    <div role="status" style={{ padding: '4rem 2rem', textAlign: 'center', color: 'var(--text-2)' }}>
       Signing you in…
     </div>
   )

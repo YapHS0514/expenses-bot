@@ -127,6 +127,7 @@ export default function CategorySelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
+        aria-required={required || undefined}
       >
         <span className={`cs-label${value ? "" : " cs-placeholder"}`}>{selectedLabel}</span>
         <svg

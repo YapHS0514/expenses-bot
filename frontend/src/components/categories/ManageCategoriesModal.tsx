@@ -348,7 +348,7 @@ export default function ManageCategoriesModal({ open, onClose, onChange }: Props
                         </>
                       )}
                       {rowError[cat.id] ? (
-                        <div className="mcm-chip-error">{rowError[cat.id]}</div>
+                        <div className="mcm-chip-error" role="alert">{rowError[cat.id]}</div>
                       ) : null}
                     </div>
                   )
@@ -371,6 +371,9 @@ export default function ManageCategoriesModal({ open, onClose, onChange }: Props
               placeholder="new category…"
               className="mcm-add-input"
               data-testid="add-category-input"
+              aria-label="New category name"
+              aria-invalid={addError ? true : undefined}
+              aria-describedby={addError ? 'mcm-add-error' : undefined}
             />
             <button
               type="submit"
@@ -379,7 +382,7 @@ export default function ManageCategoriesModal({ open, onClose, onChange }: Props
             >
               + Add
             </button>
-            {addError ? <div className="mcm-add-error">{addError}</div> : null}
+            {addError ? <div className="mcm-add-error" id="mcm-add-error" role="alert">{addError}</div> : null}
           </form>
         </div>
       </div>

@@ -6,7 +6,7 @@ import { announceLogin } from '@/lib/auth/AuthProvider'
 import { AuthCard, AuthOrDivider, AuthSwitchLink, GoogleButton } from '@/components/auth/AuthCard'
 import { EyeIcon } from '@/components/auth/EyeIcon'
 import { useRateLimitCountdown } from '@/lib/auth/useRateLimitCountdown'
-import { validatePassword } from '@/lib/auth/password'
+import { PASSWORD_HINT, validatePassword } from '@/lib/auth/password'
 
 export default function SignupPage() {
   const [email, setEmail] = useState('')
@@ -84,7 +84,7 @@ export default function SignupPage() {
   return (
     <AuthCard>
       {confirmEmail ? (
-        <p className="login-confirm">
+        <p className="login-confirm" role="status">
           Check <strong>{confirmEmail}</strong> for a confirmation link to activate your account.
         </p>
       ) : (
@@ -108,6 +108,7 @@ export default function SignupPage() {
               autoComplete="email"
               required
               autoFocus
+              aria-invalid={error ? true : undefined}
             />
             <label className="login-label" htmlFor="password">Password</label>
             <div className="pw-wrap">
@@ -116,10 +117,12 @@ export default function SignupPage() {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="8+ chars, upper + lower + digit + symbol"
+                placeholder="Create a password"
                 minLength={8}
                 autoComplete="new-password"
                 required
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'signup-pw-hint signup-error' : 'signup-pw-hint'}
               />
               <button
                 type="button"
@@ -131,6 +134,7 @@ export default function SignupPage() {
                 <EyeIcon open={showPassword} />
               </button>
             </div>
+            <p className="login-hint" id="signup-pw-hint">{PASSWORD_HINT}</p>
             <label className="login-label" htmlFor="confirm-password">Confirm password</label>
             <div className="pw-wrap">
               <input
@@ -154,7 +158,7 @@ export default function SignupPage() {
               </button>
             </div>
             {error && (
-              <p className="login-error">
+              <p className="login-error" id="signup-error" role="alert">
                 {error}
                 {errorReason === 'email_exists' && (
                   <>

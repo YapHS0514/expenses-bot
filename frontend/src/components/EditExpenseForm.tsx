@@ -68,7 +68,9 @@ export default function EditExpenseForm({ expense, shortId, categories }: Props)
       </div>
 
       <div className="form-field">
-        <label className="form-label" htmlFor="category">Category</label>
+        <label className="form-label" htmlFor="category">
+          Category <span className="form-required" aria-hidden="true">*</span>
+        </label>
         <CategorySelect
           id="category"
           value={form.category}
@@ -81,7 +83,9 @@ export default function EditExpenseForm({ expense, shortId, categories }: Props)
 
       <div className="form-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="amount">Amount</label>
+          <label className="form-label" htmlFor="amount">
+            Amount <span className="form-required" aria-hidden="true">*</span>
+          </label>
           <input
             id="amount"
             type="number"
@@ -89,6 +93,9 @@ export default function EditExpenseForm({ expense, shortId, categories }: Props)
             value={form.amount}
             onChange={(e) => set('amount', e.target.value)}
             required
+            aria-required="true"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'edit-expense-error' : undefined}
             className="amount-input"
           />
         </div>
@@ -122,7 +129,7 @@ export default function EditExpenseForm({ expense, shortId, categories }: Props)
         />
       </div>
 
-      {error && <p className="form-error">{error}</p>}
+      {error && <p className="form-error" id="edit-expense-error" role="alert">{error}</p>}
 
       <div className="form-actions">
         <button type="button" className="btn btn-ghost" onClick={() => router.push('/dashboard')}>

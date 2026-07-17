@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { EyeIcon } from '@/components/auth/EyeIcon'
 import { useAuth } from '@/lib/auth/AuthProvider'
 import { csrfHeader } from '@/lib/auth/csrfClient'
-import { validatePassword } from '@/lib/auth/password'
+import { PASSWORD_HINT, validatePassword } from '@/lib/auth/password'
 import { useRateLimitCountdown } from '@/lib/auth/useRateLimitCountdown'
 
 export default function ChangePasswordPage() {
@@ -126,6 +126,9 @@ export default function ChangePasswordPage() {
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   disabled={!!reauthToken || rateLimit.remaining > 0}
                   autoFocus
+                  autoComplete="current-password"
+                  aria-invalid={error && locked ? true : undefined}
+                  aria-describedby={error && locked ? 'pw-error' : undefined}
                 />
                 <button
                   type="button"
@@ -164,9 +167,12 @@ export default function ChangePasswordPage() {
                   type={showNew ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="8+ chars, upper + lower + digit + symbol"
+                  placeholder="Create a new password"
                   disabled={locked}
                   minLength={8}
+                  autoComplete="new-password"
+                  aria-invalid={error && !locked ? true : undefined}
+                  aria-describedby={error && !locked ? 'pw-new-hint pw-error' : 'pw-new-hint'}
                 />
                 <button
                   type="button"
@@ -178,6 +184,7 @@ export default function ChangePasswordPage() {
                   <EyeIcon open={showNew} />
                 </button>
               </div>
+              <p className="pw-hint" id="pw-new-hint">{PASSWORD_HINT}</p>
 
               <label className="pw-label" htmlFor="confirm-password">Confirm new password</label>
               <div className="pw-input-wrap">
@@ -189,6 +196,7 @@ export default function ChangePasswordPage() {
                   placeholder="Re-enter new password"
                   disabled={locked}
                   minLength={8}
+                  autoComplete="new-password"
                 />
                 <button
                   type="button"
@@ -213,7 +221,7 @@ export default function ChangePasswordPage() {
         </ol>
 
         {error && (
-          <p className="pw-error">
+          <p className="pw-error" id="pw-error" role="alert">
             {error}
             {rateLimit.remaining > 0 && ` Try again in ${rateLimit.formatted}.`}
           </p>
@@ -306,6 +314,12 @@ export default function ChangePasswordPage() {
           color: var(--text-2);
           letter-spacing: 0.04em;
           text-transform: uppercase;
+        }
+        .pw-hint {
+          font-size: 0.75rem;
+          color: var(--text-2);
+          line-height: 1.5;
+          margin: -0.375rem 0 0;
         }
         .pw-input-wrap {
           position: relative;

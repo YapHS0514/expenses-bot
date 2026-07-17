@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
   return (
     <AuthCard>
       {sent ? (
-        <p className="login-confirm">
+        <p className="login-confirm" role="status">
           If <strong>{email}</strong> is registered, we&rsquo;ve sent a password reset link. Check your inbox.
         </p>
       ) : (
@@ -61,9 +61,11 @@ export default function ForgotPasswordPage() {
               autoComplete="email"
               required
               autoFocus
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'forgot-error' : undefined}
             />
             {error && (
-              <p className="login-error">
+              <p className="login-error" id="forgot-error" role="alert">
                 {error}
                 {rateLimit.remaining > 0 && ` Try again in ${rateLimit.formatted}.`}
               </p>

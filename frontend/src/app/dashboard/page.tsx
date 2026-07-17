@@ -10,6 +10,7 @@ import ExpenseFilters from '@/components/ExpenseFilters'
 import ExpenseCategoryChart from '@/components/ExpenseCategoryChart'
 import DateRangePicker from '@/components/DateRangePicker'
 import ManageCategoriesModal from '@/components/categories/ManageCategoriesModal'
+import ConfirmDialog from '@/components/ConfirmDialog'
 import type { Currency, Expense, Filters } from '@/types/expense'
 
 const PAGE_SIZE = 50
@@ -40,6 +41,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<Expense | null>(null)
+  const [deleteError, setDeleteError] = useState('')
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
   const [manageOpen, setManageOpen] = useState(false)
 
@@ -93,15 +96,24 @@ export default function DashboardPage() {
     setPage(0)
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('Delete this expense? This cannot be undone.')) return
-    setDeleting(id)
+  function requestDelete(id: string) {
+    const target = expenses.find((e) => e.id === id) ?? null
+    setDeleteError('')
+    setConfirmDelete(target)
+  }
+
+  async function handleDelete() {
+    const target = confirmDelete
+    if (!target) return
+    setDeleting(target.id)
+    setDeleteError('')
     try {
-      await api.expenses.delete(id)
-      setExpenses((prev) => prev.filter((e) => e.id !== id))
+      await api.expenses.delete(target.id)
+      setExpenses((prev) => prev.filter((e) => e.id !== target.id))
       setTotal((t) => t - 1)
+      setConfirmDelete(null)
     } catch {
-      alert('Failed to delete expense. Try again.')
+      setDeleteError('We couldn’t delete that expense. Check your connection and try again.')
     } finally {
       setDeleting(null)
     }
@@ -230,6 +242,31 @@ export default function DashboardPage() {
 
       <ManageCategoriesModal open={manageOpen} onClose={() => setManageOpen(false)} />
 
+      <ConfirmDialog
+        open={confirmDelete !== null}
+        title="Delete expense?"
+        message={
+          confirmDelete ? (
+            <>
+              This permanently removes the{' '}
+              <strong>{formatAmount(confirmDelete.amount, confirmDelete.currency)} {confirmDelete.currency}</strong>{' '}
+              {confirmDelete.category} entry
+              {confirmDelete.description ? ` (“${confirmDelete.description}”)` : ''}. This can’t be undone.
+            </>
+          ) : ''
+        }
+        confirmLabel="Delete expense"
+        busyLabel="Deleting…"
+        danger
+        busy={deleting !== null}
+        error={deleteError}
+        onConfirm={handleDelete}
+        onCancel={() => {
+          setConfirmDelete(null)
+          setDeleteError('')
+        }}
+      />
+
       {activeTab === 'entries' && (
         <div id="panel-entries" role="tabpanel" aria-labelledby="tab-entries">
           <ExpenseFilters filters={filters} onChange={handleFilterChange} categories={allCategories} defaultFilters={DEFAULT_FILTERS} />
@@ -241,7 +278,7 @@ export default function DashboardPage() {
               <span className="loading-pulse">Loading…</span>
             </div>
           ) : (
-            <ExpenseTable expenses={expenses} onDelete={handleDelete} deleting={deleting} />
+            <ExpenseTable expenses={expenses} onDelete={requestDelete} deleting={deleting} />
           )}
 
           {!loading && totalPages > 1 && (

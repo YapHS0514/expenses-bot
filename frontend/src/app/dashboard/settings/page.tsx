@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/lib/auth/AuthProvider'
 import { api } from '@/lib/api'
 import { formatCountdown } from '@/lib/auth/useRateLimitCountdown'
+import ConfirmDialog from '@/components/ConfirmDialog'
 
 const BOT_USERNAME = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? 'LedgerExpensesBot'
 
@@ -25,6 +26,7 @@ export default function SettingsPage() {
   const [codeRemaining, setCodeRemaining] = useState(0)
   const [generating, setGenerating] = useState(false)
   const [unlinking, setUnlinking] = useState(false)
+  const [confirmUnlink, setConfirmUnlink] = useState(false)
   const [replaying, setReplaying] = useState(false)
 
   async function handleReplayTour() {
@@ -80,15 +82,16 @@ export default function SettingsPage() {
   }
 
   async function handleUnlink() {
-    if (!confirm('Unlink your Telegram account? You can relink at any time.')) return
     setUnlinking(true)
     setStatusError('')
     try {
       await api.settings.telegram.unlink()
       setStatus({ linked: false, telegram_user_id: null })
       setActiveCode(null)
+      setConfirmUnlink(false)
     } catch (err) {
       setStatusError(err instanceof Error ? err.message : 'Failed to unlink')
+      setConfirmUnlink(false)
     } finally {
       setUnlinking(false)
     }
@@ -102,7 +105,7 @@ export default function SettingsPage() {
       </div>
 
       {updated && (
-        <div className="settings-flash">Password updated.</div>
+        <div className="settings-flash" role="status">Password updated.</div>
       )}
 
       <section className="settings-card">
@@ -151,7 +154,10 @@ export default function SettingsPage() {
             <button
               type="button"
               className="btn btn-danger"
-              onClick={handleUnlink}
+              onClick={() => {
+                setStatusError('')
+                setConfirmUnlink(true)
+              }}
               disabled={unlinking}
             >
               {unlinking ? 'Unlinking…' : 'Unlink'}
@@ -190,7 +196,7 @@ export default function SettingsPage() {
             </button>
           </div>
         )}
-        {statusError && <div className="settings-error">{statusError}</div>}
+        {statusError && <div className="settings-error" role="alert">{statusError}</div>}
       </section>
 
       <section className="settings-card">
@@ -212,6 +218,18 @@ export default function SettingsPage() {
           </button>
         </div>
       </section>
+
+      <ConfirmDialog
+        open={confirmUnlink}
+        title="Unlink Telegram?"
+        message="The bot will stop logging expenses under this account. You can relink at any time from this page."
+        confirmLabel="Unlink"
+        busyLabel="Unlinking…"
+        danger
+        busy={unlinking}
+        onConfirm={handleUnlink}
+        onCancel={() => setConfirmUnlink(false)}
+      />
 
       <style>{`
         .settings-page {

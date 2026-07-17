@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { AuthCard } from '@/components/auth/AuthCard'
 import { EyeIcon } from '@/components/auth/EyeIcon'
 import { TermsFooter } from '@/components/legal/TermsFooter'
-import { validatePassword } from '@/lib/auth/password'
+import { PASSWORD_HINT, validatePassword } from '@/lib/auth/password'
 
 type Tokens = { accessToken: string; refreshToken: string }
 
@@ -91,7 +91,7 @@ export default function ResetPasswordPage() {
   if (!tokens) {
     return (
       <AuthCard>
-        <p className="reset-copy reset-invalid">
+        <p className="reset-copy reset-invalid" role="alert">
           This reset link is invalid or has expired. Request a new one from the login page.
         </p>
       </AuthCard>
@@ -109,11 +109,13 @@ export default function ResetPasswordPage() {
             type={showNew ? 'text' : 'password'}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="8+ chars, upper + lower + digit + symbol"
+            placeholder="Create a new password"
             minLength={8}
             autoComplete="new-password"
             required
             autoFocus
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'reset-pw-hint reset-error' : 'reset-pw-hint'}
           />
           <button
             type="button"
@@ -125,6 +127,7 @@ export default function ResetPasswordPage() {
             <EyeIcon open={showNew} />
           </button>
         </div>
+        <p className="login-hint" id="reset-pw-hint">{PASSWORD_HINT}</p>
 
         <label className="login-label" htmlFor="confirm-password">Confirm password</label>
         <div className="pw-wrap">
@@ -149,7 +152,7 @@ export default function ResetPasswordPage() {
           </button>
         </div>
 
-        {error && <p className="login-error">{error}</p>}
+        {error && <p className="login-error" id="reset-error" role="alert">{error}</p>}
         <button type="submit" className="btn btn-primary login-submit" disabled={submitting}>
           {submitting ? 'Updating…' : 'Set new password'}
         </button>

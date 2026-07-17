@@ -76,7 +76,9 @@ export default function AddExpenseForm() {
   return (
     <form onSubmit={handleSubmit} className="expense-form">
       <div className="form-field">
-        <label className="form-label" htmlFor="category">Category</label>
+        <label className="form-label" htmlFor="category">
+          Category <span className="form-required" aria-hidden="true">*</span>
+        </label>
         <CategorySelect
           id="category"
           value={form.category}
@@ -90,7 +92,9 @@ export default function AddExpenseForm() {
 
       <div className="form-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="amount">Amount</label>
+          <label className="form-label" htmlFor="amount">
+            Amount <span className="form-required" aria-hidden="true">*</span>
+          </label>
           <input
             id="amount"
             type="number"
@@ -99,6 +103,9 @@ export default function AddExpenseForm() {
             onChange={(e) => set('amount', e.target.value)}
             placeholder="0.00"
             required
+            aria-required="true"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'add-expense-error' : undefined}
             className="amount-input"
           />
         </div>
@@ -133,7 +140,7 @@ export default function AddExpenseForm() {
         />
       </div>
 
-      {error && <p className="form-error">{error}</p>}
+      {error && <p className="form-error" id="add-expense-error" role="alert">{error}</p>}
 
       <div className="form-actions">
         <button type="button" className="btn btn-ghost" onClick={() => router.push('/dashboard')}>
