@@ -449,6 +449,11 @@ export default function DashboardPage() {
           50% { opacity: 1; }
         }
 
+        /* Reduced motion: no perpetual pulse — hold the label fully legible. */
+        @media (prefers-reduced-motion: reduce) {
+          .loading-pulse { animation: none; opacity: 1; }
+        }
+
         .pagination {
           display: flex;
           align-items: center;

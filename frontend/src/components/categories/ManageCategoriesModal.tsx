@@ -748,4 +748,11 @@ const MODAL_CSS = `
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Reduced motion: the modal and its chips appear at rest — no slide, scale, or
+   per-chip stagger. The backdrop still fades (opacity only, no movement). */
+@media (prefers-reduced-motion: reduce) {
+  .mcm-shell,
+  .mcm-chip { animation: none; }
+}
 `

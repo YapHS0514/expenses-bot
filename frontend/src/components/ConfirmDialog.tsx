@@ -166,4 +166,10 @@ const CONFIRM_CSS = `
   from { opacity: 0; transform: translateY(6px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+/* Reduced motion: dialog appears at rest — no slide or scale (backdrop still
+   fades on opacity only, which carries no movement). */
+@media (prefers-reduced-motion: reduce) {
+  .cd-shell { animation: none; }
+}
 `

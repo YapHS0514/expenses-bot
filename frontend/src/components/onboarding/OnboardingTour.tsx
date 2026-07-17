@@ -911,4 +911,13 @@ const TOUR_CSS = `
   0%, 100% { box-shadow: 0 0 0 1px rgba(201, 148, 43, 0.25), 0 0 24px 4px rgba(201, 148, 43, 0.15); }
   50%      { box-shadow: 0 0 0 2px rgba(201, 148, 43, 0.4),  0 0 32px 6px rgba(201, 148, 43, 0.25); }
 }
+
+/* Reduced motion: the card just appears at rest, and the ring holds a steady
+   glow with no pulse and no slide between targets (instant reposition). */
+@media (prefers-reduced-motion: reduce) {
+  .tour-scrim,
+  .tour-card,
+  .tour-card-center { animation: none; }
+  .tour-ring { animation: none; transition: none; }
+}
 `
