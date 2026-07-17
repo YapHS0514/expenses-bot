@@ -194,6 +194,12 @@ textarea::placeholder {
   text-transform: none;
   letter-spacing: 0;
 }
+/* Required-field marker. Brass draws the eye to what must be filled; it reads as
+   meaningful state, not decoration (the aria-required carries it for SR users). */
+.form-required {
+  color: var(--accent);
+  font-weight: 500;
+}
 .form-hint {
   font-size: 0.6875rem;
   color: var(--text-2);

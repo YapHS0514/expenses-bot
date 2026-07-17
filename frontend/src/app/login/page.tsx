@@ -64,7 +64,7 @@ function LoginPageInner() {
   return (
     <AuthCard>
       {resetFlash && (
-        <p className="login-flash">Password updated. Sign in with your new password.</p>
+        <p className="login-flash" role="status">Password updated. Sign in with your new password.</p>
       )}
 
       <GoogleButton loading={googleLoading} disabled={loading} onClick={handleGoogleSignIn} />
@@ -82,6 +82,7 @@ function LoginPageInner() {
           autoComplete="email"
           required
           autoFocus
+          aria-invalid={error ? true : undefined}
         />
         <div className="login-label-row">
           <label className="login-label" htmlFor="password">Password</label>
@@ -95,9 +96,11 @@ function LoginPageInner() {
           placeholder="••••••••"
           autoComplete="current-password"
           required
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'login-error' : undefined}
         />
         {error && (
-          <p className="login-error">
+          <p className="login-error" id="login-error" role="alert">
             {error}
             {rateLimit.remaining > 0 && ` Try again in ${rateLimit.formatted}.`}
           </p>

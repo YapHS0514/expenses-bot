@@ -127,6 +127,12 @@ export function AuthCard({ children }: { children: React.ReactNode }) {
           color: var(--red);
           margin: 0;
         }
+        .login-hint {
+          font-size: 0.75rem;
+          color: var(--text-2);
+          line-height: 1.5;
+          margin: -0.375rem 0 0;
+        }
         .login-submit {
           margin-top: 0.25rem;
           justify-content: center;

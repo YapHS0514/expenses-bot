@@ -53,14 +53,6 @@ async function addExpense(
   await goToEntriesTab(page)
 }
 
-// Accept both confirm AND the subsequent alert (if API fails)
-function acceptAllDialogs(page: Page) {
-  page.on('dialog', (d) => d.accept())
-}
-function removeDialogListeners(page: Page) {
-  page.removeAllListeners('dialog')
-}
-
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 test.describe('Dashboard', () => {
@@ -201,13 +193,10 @@ test.describe('Delete expense', () => {
 
     const row = page.locator('.table-row').filter({ hasText: 'delete-me-fixture' }).first()
     await row.hover()
-
-    acceptAllDialogs(page)
     await row.locator('.delete-btn').click({ force: true })
 
-    // Wait for any dialogs (confirm + possible error alert) to clear
-    await page.waitForTimeout(1_500)
-    removeDialogListeners(page)
+    // In-app confirm dialog (replaces the old native confirm()).
+    await page.getByTestId('confirm-accept').click()
 
     // Reload to verify against real server state, not just optimistic UI
     await page.reload()
@@ -220,10 +209,11 @@ test.describe('Delete expense', () => {
 
     const row = page.locator('.table-row').filter({ hasText: 'delete-me-fixture' }).first()
     await row.hover()
-
-    page.once('dialog', (d) => d.dismiss())
     await row.locator('.delete-btn').click({ force: true })
 
+    // Cancel the in-app dialog — the row must survive.
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
     await expect(row).toBeVisible()
   })
 })
