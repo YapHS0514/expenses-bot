@@ -224,16 +224,27 @@ export default function ExpenseCategoryChart({ fromDate, toDate, currency }: Pro
           padding-bottom: 1rem;
         }
 
+        /* Mobile: a tidy 2×2 grid so all four stats share consistent left edges
+           and vertical alignment instead of a ragged flex-wrap. Reverts to a
+           single inline row at a wider breakpoint (see below). */
         .chart-summary {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 1.5rem;
-          align-items: center;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 0.75rem 1.5rem;
           margin-bottom: 1.5rem;
           padding: 0.875rem 1.125rem;
           background: var(--surface);
           border: 1px solid var(--border);
           border-radius: 6px;
+        }
+
+        @media (min-width: 560px) {
+          .chart-summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            align-items: center;
+          }
         }
 
         .chart-summary .summary-item {

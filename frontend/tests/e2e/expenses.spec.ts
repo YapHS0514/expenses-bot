@@ -30,12 +30,17 @@ async function pickCategory(page: Page, name: string) {
   await page.click(`.cs-option:has-text("${name.toUpperCase()}")`)
 }
 
+// Opens the Add-expense modal from the dashboard header button.
+async function openAddModal(page: Page) {
+  await page.click('[data-tour="add-expense"]')
+  await expect(page.locator('.mo-shell')).toBeVisible()
+}
+
 async function addExpense(
   page: Page,
   opts: { category: string; amount: string; currency?: 'SGD' | 'MYR'; description?: string }
 ) {
-  await page.click('a[href="/dashboard/add"]')
-  await page.waitForURL('**/dashboard/add')
+  await openAddModal(page)
 
   await pickCategory(page, opts.category)
   await page.fill('#amount', opts.amount)
@@ -48,8 +53,9 @@ async function addExpense(
     await page.fill('#description', opts.description)
   }
 
-  await page.click('button[type="submit"]')
-  await page.waitForURL('**/dashboard', { timeout: 10_000 })
+  await page.click('.mo-shell button[type="submit"]')
+  // Modal closes on success; the table refreshes in place via the expenses bus.
+  await expect(page.locator('.mo-shell')).toBeHidden({ timeout: 10_000 })
   await goToEntriesTab(page)
 }
 
@@ -68,9 +74,12 @@ test.describe('Dashboard', () => {
     await expect(page.locator('.nav-brand')).toContainText('THE LEDGER')
   })
 
-  test('add button links to /dashboard/add', async ({ page }) => {
+  test('add button opens the add-expense modal', async ({ page }) => {
     await goToDashboard(page)
-    await expect(page.locator('a[href="/dashboard/add"]')).toBeVisible()
+    await page.click('[data-tour="add-expense"]')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toContainText('Add expense')
   })
 })
 
@@ -104,28 +113,30 @@ test.describe('Add expense', () => {
     // Premise no longer holds: #category is a <select> that auto-populates with the
     // first available category once categories load, so it can never reach the DOM
     // empty for HTML5 "required" validation to catch.
-    await page.goto('/dashboard/add')
+    await goToDashboard(page)
+    await openAddModal(page)
     await page.fill('#amount', '5.00')
-    await page.click('button[type="submit"]')
+    await page.click('.mo-shell button[type="submit"]')
     await expect(page.locator('#category')).toBeFocused()
   })
 
   test('shows error on invalid amount', async ({ page }) => {
     // min attribute removed from input — JS validation runs and shows .form-error
-    await page.goto('/dashboard/add')
+    await goToDashboard(page)
+    await openAddModal(page)
     // Wait for CategorySelect to hydrate + fetch options before we can open it.
     await expect(page.locator('#category')).toBeEnabled({ timeout: 15_000 })
     await pickCategory(page, 'food')
     await page.fill('#amount', '-1')
-    await page.click('button[type="submit"]')
+    await page.click('.mo-shell button[type="submit"]')
     await expect(page.locator('.form-error')).toBeVisible()
   })
 
-  test('cancel returns to dashboard', async ({ page }) => {
-    // Cancel uses router.push('/dashboard'), not router.back() which has no history here
-    await page.goto('/dashboard/add')
-    await page.click('button:text("Cancel")')
-    await page.waitForURL('**/dashboard')
+  test('cancel closes the add modal', async ({ page }) => {
+    await goToDashboard(page)
+    await openAddModal(page)
+    await page.click('.mo-shell button:text("Cancel")')
+    await expect(page.locator('.mo-shell')).toBeHidden()
   })
 })
 
@@ -151,7 +162,7 @@ test.describe('Edit expense', () => {
     await row.hover()
     await row.locator('.edit-btn').click()
 
-    await page.waitForURL('**/dashboard/edit/**')
+    await expect(page.locator('.mo-shell')).toBeVisible()
     // Wait for the loader to fetch from backend and render the form
     await expect(page.locator('#category')).toBeVisible({ timeout: 15_000 })
 
@@ -167,13 +178,13 @@ test.describe('Edit expense', () => {
     await row.hover()
     await row.locator('.edit-btn').click()
 
-    await page.waitForURL('**/dashboard/edit/**')
+    await expect(page.locator('.mo-shell')).toBeVisible()
     await expect(page.locator('#description')).toBeVisible({ timeout: 15_000 })
 
     await page.fill('#description', 'edited by playwright')
-    await page.click('button[type="submit"]')
+    await page.click('.mo-shell button[type="submit"]')
 
-    await page.waitForURL('**/dashboard')
+    await expect(page.locator('.mo-shell')).toBeHidden({ timeout: 10_000 })
     await goToEntriesTab(page)
     await expect(page.locator('.table-row').filter({ hasText: 'edited by playwright' }).first()).toBeVisible()
   })

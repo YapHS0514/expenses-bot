@@ -5,7 +5,13 @@ import { api } from '@/lib/api'
 import EditExpenseForm from './EditExpenseForm'
 import type { Category, Expense } from '@/types/expense'
 
-export default function EditExpenseLoader({ shortId }: { shortId: string }) {
+interface Props {
+  shortId: string
+  onSuccess?: () => void
+  onCancel?: () => void
+}
+
+export default function EditExpenseLoader({ shortId, onSuccess, onCancel }: Props) {
   const [expense, setExpense] = useState<Expense | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
@@ -64,5 +70,13 @@ export default function EditExpenseLoader({ shortId }: { shortId: string }) {
     )
   }
 
-  return <EditExpenseForm expense={expense} shortId={shortId} categories={categories} />
+  return (
+    <EditExpenseForm
+      expense={expense}
+      shortId={shortId}
+      categories={categories}
+      onSuccess={onSuccess}
+      onCancel={onCancel}
+    />
+  )
 }

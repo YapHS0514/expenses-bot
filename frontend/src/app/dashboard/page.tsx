@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import Link from 'next/link'
 import { api } from '@/lib/api'
 import { subscribeExpensesChanged } from '@/lib/expensesBus'
 import { formatAmount } from '@/lib/utils'
@@ -10,6 +9,8 @@ import ExpenseFilters from '@/components/ExpenseFilters'
 import ExpenseCategoryChart from '@/components/ExpenseCategoryChart'
 import DateRangePicker from '@/components/DateRangePicker'
 import ManageCategoriesModal from '@/components/categories/ManageCategoriesModal'
+import AddExpenseModal from '@/components/AddExpenseModal'
+import EditExpenseModal from '@/components/EditExpenseModal'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import type { Currency, Expense, Filters } from '@/types/expense'
 
@@ -45,6 +46,8 @@ export default function DashboardPage() {
   const [deleteError, setDeleteError] = useState('')
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
   const [manageOpen, setManageOpen] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
+  const [editId, setEditId] = useState<string | null>(null)
 
   // Fetch available categories from actual entries (ignoring the category filter so
   // the dropdown always shows what's actually in the DB for the current date/currency scope).
@@ -149,14 +152,19 @@ export default function DashboardPage() {
             >
               Manage Categories
             </button>
-            <Link href="/dashboard/add" className="btn btn-primary" data-tour="add-expense">
+            <button
+              type="button"
+              onClick={() => setAddOpen(true)}
+              className="btn btn-primary"
+              data-tour="add-expense"
+            >
               + Add
-            </Link>
+            </button>
           </div>
         </div>
 
         {activeTab === 'entries' && !loading && expenses.length > 0 && (
-          <div className="dash-summary">
+          <div className="dash-summary" role="status" aria-live="polite" aria-label="Entries summary">
             <span className="summary-item">
               <span className="summary-n">{total}</span> entries
             </span>
@@ -206,23 +214,27 @@ export default function DashboardPage() {
           ))}
         </div>
 
-        <DateRangePicker
-          from={filters.from_date ?? ''}
-          to={filters.to_date ?? ''}
-          onChange={(from_date, to_date) => handleFilterChange({ ...filters, from_date, to_date })}
-        />
+        <div className="scope-cluster" role="group" aria-label="Data scope">
+          <span className="scope-label">Scope</span>
 
-        <div className="currency-toggle" role="group" aria-label="Currency filter">
-          {(['SGD', 'MYR'] as Currency[]).map((cur) => (
-            <button
-              key={cur}
-              onClick={() => handleFilterChange({ ...filters, currency: cur })}
-              aria-pressed={filters.currency === cur}
-              className={`cur-btn${filters.currency === cur ? ' cur-active' : ''}`}
-            >
-              {cur}
-            </button>
-          ))}
+          <DateRangePicker
+            from={filters.from_date ?? ''}
+            to={filters.to_date ?? ''}
+            onChange={(from_date, to_date) => handleFilterChange({ ...filters, from_date, to_date })}
+          />
+
+          <div className="currency-toggle" role="group" aria-label="Currency filter">
+            {(['SGD', 'MYR'] as Currency[]).map((cur) => (
+              <button
+                key={cur}
+                onClick={() => handleFilterChange({ ...filters, currency: cur })}
+                aria-pressed={filters.currency === cur}
+                className={`cur-btn${filters.currency === cur ? ' cur-active' : ''}`}
+              >
+                {cur}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -241,6 +253,10 @@ export default function DashboardPage() {
       </div>
 
       <ManageCategoriesModal open={manageOpen} onClose={() => setManageOpen(false)} />
+
+      <AddExpenseModal open={addOpen} onClose={() => setAddOpen(false)} />
+
+      <EditExpenseModal shortId={editId} onClose={() => setEditId(null)} />
 
       <ConfirmDialog
         open={confirmDelete !== null}
@@ -271,34 +287,75 @@ export default function DashboardPage() {
         <div id="panel-entries" role="tabpanel" aria-labelledby="tab-entries">
           <ExpenseFilters filters={filters} onChange={handleFilterChange} categories={allCategories} defaultFilters={DEFAULT_FILTERS} />
 
-          {error && <div className="dash-error">{error}</div>}
+          {error && (
+            <div className="dash-error" role="alert">
+              <span className="dash-error-msg">{error}</span>
+              <button
+                type="button"
+                className="btn btn-ghost dash-error-retry"
+                onClick={() => fetchExpenses(filters, page)}
+              >
+                Try again
+              </button>
+            </div>
+          )}
 
           {loading ? (
             <div className="dash-loading">
               <span className="loading-pulse">Loading…</span>
             </div>
           ) : (
-            <ExpenseTable expenses={expenses} onDelete={requestDelete} deleting={deleting} />
+            <ExpenseTable
+              expenses={expenses}
+              onAdd={() => setAddOpen(true)}
+              onEdit={setEditId}
+              onDelete={requestDelete}
+              deleting={deleting}
+            />
           )}
 
           {!loading && totalPages > 1 && (
             <div className="pagination">
               <button
-                className="btn btn-ghost"
+                className="btn btn-ghost page-btn"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
               >
-                ← Prev
+                <svg
+                  className="page-chevron"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M15 5l-7 7 7 7" />
+                </svg>
+                Prev
               </button>
               <span className="page-info">
                 {page + 1} / {totalPages}
               </span>
               <button
-                className="btn btn-ghost"
+                className="btn btn-ghost page-btn"
                 onClick={() => setPage((p) => p + 1)}
                 disabled={page >= totalPages - 1}
               >
-                Next →
+                Next
+                <svg
+                  className="page-chevron"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M9 5l7 7-7 7" />
+                </svg>
               </button>
             </div>
           )}
@@ -353,16 +410,14 @@ export default function DashboardPage() {
         .sgd-total .summary-n { color: var(--sgd); }
         .myr-total .summary-n { color: var(--myr); }
 
+        /* Two clear zones: navigation (tab-switcher) on the left, the grouped
+           data-scope cluster (date + currency) pushed to the right. */
         .tab-row {
           display: flex;
           align-items: center;
           gap: 1rem;
-          flex-wrap: wrap;
           margin-bottom: 1.25rem;
         }
-
-        /* Left cluster stays put; picker + currency get pushed right. */
-        .tab-row > :nth-child(2) { margin-left: auto; }
 
         .tab-switcher {
           display: inline-flex;
@@ -370,6 +425,28 @@ export default function DashboardPage() {
           border: 1px solid var(--border);
           border-radius: 4px;
           overflow: hidden;
+        }
+
+        /* Scope cluster reads as ONE unit: shared label + hairline frame so the
+           date range and currency toggle are visibly "the data scope", set apart
+           from the navigation tabs. */
+        .scope-cluster {
+          margin-left: auto;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.625rem;
+          padding: 0.3125rem 0.5rem 0.3125rem 0.75rem;
+          border: 1px solid var(--border);
+          border-radius: 6px;
+        }
+
+        .scope-label {
+          font-size: 0.625rem;
+          font-weight: 600;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: var(--text-2);
+          user-select: none;
         }
 
         .currency-toggle {
@@ -423,6 +500,11 @@ export default function DashboardPage() {
         }
 
         .dash-error {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 1rem;
+          flex-wrap: wrap;
           color: var(--red);
           font-size: 0.875rem;
           padding: 0.75rem 1rem;
@@ -430,6 +512,10 @@ export default function DashboardPage() {
           border-radius: 4px;
           margin-bottom: 1rem;
         }
+
+        .dash-error-msg { flex: 1 1 auto; }
+
+        .dash-error-retry { flex: 0 0 auto; }
 
         .dash-loading {
           display: flex;
@@ -466,6 +552,39 @@ export default function DashboardPage() {
           font-size: 0.8125rem;
           color: var(--text-2);
           font-family: var(--font-jetbrains), monospace;
+        }
+
+        .page-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.375rem;
+        }
+
+        .page-chevron {
+          width: 0.875rem;
+          height: 0.875rem;
+          color: var(--text-2);
+          flex-shrink: 0;
+        }
+
+        /* Narrow screens: stack navigation above the scope cluster so the two
+           zones read top-to-bottom instead of six controls wrapping unpredictably.
+           Drop the "SCOPE" word to reclaim width so the date range and currency
+           toggle stay inline on one row instead of the currency wrapping alone. */
+        @media (max-width: 480px) {
+          .tab-row {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.75rem;
+          }
+          .tab-switcher { align-self: flex-start; }
+          .scope-label { display: none; }
+          .scope-cluster {
+            margin-left: 0;
+            flex-wrap: nowrap;
+            justify-content: space-between;
+            padding-left: 0.5rem;
+          }
         }
       `}</style>
     </div>
