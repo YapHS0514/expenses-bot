@@ -11,9 +11,13 @@ interface Props {
   expense: Expense
   shortId: string
   categories: Category[]
+  /** Called after a successful update. When set, replaces the default dashboard navigation. */
+  onSuccess?: () => void
+  /** Called when the user cancels. When set, replaces the default dashboard navigation. */
+  onCancel?: () => void
 }
 
-export default function EditExpenseForm({ expense, shortId, categories }: Props) {
+export default function EditExpenseForm({ expense, shortId, categories, onSuccess, onCancel }: Props) {
   const router = useRouter()
   const [form, setForm] = useState({
     category: expense.category,
@@ -51,8 +55,12 @@ export default function EditExpenseForm({ expense, shortId, categories }: Props)
         description: form.description.trim() || undefined,
       })
       notifyExpensesChanged()
-      router.push('/dashboard')
-      router.refresh()
+      if (onSuccess) {
+        onSuccess()
+      } else {
+        router.push('/dashboard')
+        router.refresh()
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update expense')
     } finally {
@@ -132,7 +140,7 @@ export default function EditExpenseForm({ expense, shortId, categories }: Props)
       {error && <p className="form-error" id="edit-expense-error" role="alert">{error}</p>}
 
       <div className="form-actions">
-        <button type="button" className="btn btn-ghost" onClick={() => router.push('/dashboard')}>
+        <button type="button" className="btn btn-ghost" onClick={() => (onCancel ? onCancel() : router.push('/dashboard'))}>
           Cancel
         </button>
         <button type="submit" className="btn btn-primary" disabled={loading}>

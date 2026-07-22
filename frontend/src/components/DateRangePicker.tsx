@@ -123,7 +123,20 @@ export default function DateRangePicker({ from, to, onChange }: Props) {
           return false;
         }}
       />
-      <span className="drp-sep">→</span>
+      <svg
+        className="drp-sep"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        role="img"
+        aria-label="to"
+      >
+        <path d="M5 12h13" />
+        <path d="M13 7l5 5-5 5" />
+      </svg>
       <SingleDropdown
         value={to}
         onChange={(iso) => onChange(from, iso)}
@@ -143,8 +156,10 @@ export default function DateRangePicker({ from, to, onChange }: Props) {
           gap: 0.5rem;
         }
         .drp-sep {
+          width: 0.875rem;
+          height: 0.875rem;
           color: var(--text-2);
-          font-size: 0.75rem;
+          flex-shrink: 0;
         }
         .dp-root {
           position: relative;
