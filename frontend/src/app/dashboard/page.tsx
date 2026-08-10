@@ -249,6 +249,7 @@ export default function DashboardPage() {
           fromDate={filters.from_date ?? ''}
           toDate={filters.to_date ?? ''}
           currency={(filters.currency || 'SGD') as Currency}
+          onEditExpense={setEditId}
         />
       </div>
 

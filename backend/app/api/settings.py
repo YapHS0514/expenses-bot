@@ -1,10 +1,20 @@
 from fastapi import APIRouter, Depends, Response, status
 
 from app.api.expenses import get_current_user, per_request_supabase
-from app.models.user_settings import OnboardingPrefsPatch, OnboardingPrefsResponse
+from app.models.user_settings import (
+    AnomalyPrefsPatch,
+    AnomalyPrefsResponse,
+    OnboardingPrefsPatch,
+    OnboardingPrefsResponse,
+)
 from app.services import telegram_link
 from app.services.telegram_parser import get_user_currency, toggle_currency
-from app.services.user_settings import get_onboarding_prefs, patch_onboarding_prefs
+from app.services.user_settings import (
+    get_anomaly_prefs,
+    get_onboarding_prefs,
+    patch_anomaly_prefs,
+    patch_onboarding_prefs,
+)
 
 router = APIRouter()
 
@@ -65,3 +75,23 @@ async def patch_onboarding(
     # clears the column (used by Replay tour → tour_dismissed_at = null).
     patch = data.model_dump(exclude_unset=True)
     return await patch_onboarding_prefs(user["user_id"], patch)
+
+
+@router.get("/settings/anomaly", response_model=AnomalyPrefsResponse)
+async def get_anomaly(
+    user: dict = Depends(get_current_user),
+    _c=Depends(per_request_supabase),
+):
+    return await get_anomaly_prefs(user["user_id"])
+
+
+@router.patch("/settings/anomaly", response_model=AnomalyPrefsResponse)
+async def patch_anomaly(
+    data: AnomalyPrefsPatch,
+    user: dict = Depends(get_current_user),
+    _c=Depends(per_request_supabase),
+):
+    # Single required field — unlike the onboarding patch there is nothing
+    # partial to merge, so the value is passed straight through. Bounds are
+    # enforced by the model (gt=0), matching the column's CHECK constraint.
+    return await patch_anomaly_prefs(user["user_id"], data.anomaly_threshold)

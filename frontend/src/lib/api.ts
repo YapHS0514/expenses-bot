@@ -123,6 +123,17 @@ export const api = {
         })
       },
     },
+    anomaly: {
+      get() {
+        return apiFetch<AnomalyPrefs>('/settings/anomaly')
+      },
+      patch(anomaly_threshold: number) {
+        return apiFetch<AnomalyPrefs>('/settings/anomaly', {
+          method: 'PATCH',
+          body: JSON.stringify({ anomaly_threshold }),
+        })
+      },
+    },
   },
 }
 
@@ -130,4 +141,8 @@ export interface OnboardingPrefs {
   onboarding_completed_at: string | null
   tour_dismissed_at: string | null
   terms_accepted_at: string | null
+}
+
+export interface AnomalyPrefs {
+  anomaly_threshold: number
 }
