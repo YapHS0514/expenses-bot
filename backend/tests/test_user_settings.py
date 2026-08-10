@@ -1,11 +1,17 @@
 """
-Unit tests for app.services.user_settings (onboarding-prefs functions).
+Unit tests for app.services.user_settings (onboarding-prefs + anomaly-threshold
+functions).
 
 Supabase mocked via patching get_supabase — no live connection.
 """
 from datetime import datetime, timezone
+from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
+import pytest
+from pydantic import ValidationError
+
+from app.models.user_settings import AnomalyPrefsPatch
 from app.services import user_settings
 
 BASE = "app.services.user_settings"
@@ -151,3 +157,61 @@ async def test_patch_prefs_upserts_terms_accepted_at():
     table = client.table.return_value
     payload = table.upsert.call_args.args[0]
     assert payload["terms_accepted_at"] == now.isoformat()
+
+
+# ── anomaly threshold (migration 009) ──────────────────────────────────────
+
+
+async def test_get_anomaly_returns_stored_threshold():
+    # PostgREST hands NUMERIC back as a string — must survive as exact cents.
+    response = MagicMock(data=[{"anomaly_threshold": "250.50"}])
+    client = _make_client(execute_return=response)
+
+    with patch(f"{BASE}.get_supabase", return_value=client):
+        result = await user_settings.get_anomaly_prefs(USER_ID)
+
+    assert result.anomaly_threshold == Decimal("250.50")
+    client.table.assert_called_with("user_settings")
+    client.table.return_value.eq.assert_any_call("user_id", USER_ID)
+
+
+async def test_get_anomaly_falls_back_to_default_when_no_row():
+    # Legacy users predating the seed trigger: no row, not an error.
+    response = MagicMock(data=[])
+    client = _make_client(execute_return=response)
+
+    with patch(f"{BASE}.get_supabase", return_value=client):
+        result = await user_settings.get_anomaly_prefs(USER_ID)
+
+    assert result.anomaly_threshold == user_settings.DEFAULT_ANOMALY_THRESHOLD
+
+
+async def test_patch_anomaly_round_trips_exact_cents():
+    response = MagicMock(data=[{"anomaly_threshold": "49.99"}])
+    client = _make_client(execute_return=response)
+
+    with patch(f"{BASE}.get_supabase", return_value=client):
+        result = await user_settings.patch_anomaly_prefs(USER_ID, Decimal("49.99"))
+
+    assert result.anomaly_threshold == Decimal("49.99")
+    upsert_call = client.table.return_value.upsert.call_args
+    payload = upsert_call.args[0]
+    assert payload["user_id"] == USER_ID
+    # String, not float — a float round-trip would reintroduce cent drift.
+    assert payload["anomaly_threshold"] == "49.99"
+    assert "updated_at" in payload
+    assert upsert_call.kwargs.get("on_conflict") == "user_id"
+
+
+@pytest.mark.parametrize("bad", ["0", "-1", "100000000.00"])
+def test_anomaly_patch_model_rejects_out_of_range(bad):
+    # Bounds mirror the column: CHECK (> 0) and NUMERIC(10,2)'s ceiling.
+    with pytest.raises(ValidationError):
+        AnomalyPrefsPatch(anomaly_threshold=Decimal(bad))
+
+
+def test_anomaly_patch_model_accepts_boundary_values():
+    assert AnomalyPrefsPatch(anomaly_threshold=Decimal("0.01")).anomaly_threshold == Decimal("0.01")
+    assert AnomalyPrefsPatch(
+        anomaly_threshold=Decimal("99999999.99")
+    ).anomaly_threshold == Decimal("99999999.99")

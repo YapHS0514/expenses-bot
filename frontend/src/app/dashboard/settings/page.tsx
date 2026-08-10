@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/lib/auth/AuthProvider'
 import { api } from '@/lib/api'
 import { formatCountdown } from '@/lib/auth/useRateLimitCountdown'
+import { useAnomalyThreshold } from '@/lib/useAnomalyThreshold'
 import ConfirmDialog from '@/components/ConfirmDialog'
 
 const BOT_USERNAME = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? 'LedgerExpensesBot'
@@ -28,6 +29,7 @@ export default function SettingsPage() {
   const [unlinking, setUnlinking] = useState(false)
   const [confirmUnlink, setConfirmUnlink] = useState(false)
   const [replaying, setReplaying] = useState(false)
+  const anomaly = useAnomalyThreshold()
 
   async function handleReplayTour() {
     setReplaying(true)
@@ -200,6 +202,41 @@ export default function SettingsPage() {
       </section>
 
       <section className="settings-card">
+        <h2 className="settings-h2">Analytics</h2>
+        <div className="settings-row settings-row-action">
+          <div>
+            <label htmlFor="settings-anomaly-threshold" className="settings-row-label">
+              Anomaly threshold
+            </label>
+            <div className="settings-row-hint">
+              Any single expense at or above this amount is flagged on the Analytics tab.
+              Compared to the raw amount — no currency conversion, so it applies to
+              SGD and MYR alike.
+            </div>
+          </div>
+          <input
+            id="settings-anomaly-threshold"
+            className="settings-input settings-mono"
+            type="number"
+            inputMode="decimal"
+            min="0.01"
+            step="0.01"
+            value={anomaly.draft}
+            disabled={anomaly.loading}
+            onChange={(e) => anomaly.setDraft(e.target.value)}
+            onBlur={anomaly.commit}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                anomaly.commit()
+              }
+            }}
+          />
+        </div>
+        {anomaly.error && <div className="settings-error" role="alert">{anomaly.error}</div>}
+      </section>
+
+      <section className="settings-card">
         <h2 className="settings-h2">Onboarding</h2>
         <div className="settings-row settings-row-action">
           <div>
@@ -347,6 +384,27 @@ export default function SettingsPage() {
           background: var(--red-dim);
           border-radius: 4px;
           padding: 0.5rem 0.75rem;
+        }
+        /* Numeric preference field — sized to the widest storable amount so the
+           figure never scrolls inside its own input. */
+        .settings-input {
+          width: 7.5rem;
+          flex-shrink: 0;
+          padding: 0.5rem 0.625rem;
+          background: var(--surface-2);
+          border: 1px solid var(--border-light);
+          border-radius: 4px;
+          color: var(--text-1);
+          font-size: 0.9375rem;
+          letter-spacing: 0.02em;
+          text-align: right;
+        }
+        .settings-input:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 1px;
+        }
+        .settings-input:disabled {
+          opacity: 0.6;
         }
         @media (max-width: 640px) {
           .settings-page { padding-inline: 1rem; }
