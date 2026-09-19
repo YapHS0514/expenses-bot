@@ -3,7 +3,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import webhook, expenses, categories, settings
+from app.api import webhook, expenses, categories, settings, analytics
 from app.config import get_settings
 
 _settings = get_settings()
@@ -57,6 +57,7 @@ app.include_router(webhook.router, prefix="/api")
 app.include_router(expenses.router, prefix="/api")
 app.include_router(categories.router, prefix="/api")
 app.include_router(settings.router, prefix="/api")
+app.include_router(analytics.router, prefix="/api")
 
 
 @app.get("/health")
