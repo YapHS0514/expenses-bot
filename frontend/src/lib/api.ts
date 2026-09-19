@@ -1,4 +1,5 @@
-import type { Category, CategoryListResponse, Expense, ExpenseCreate, ExpenseListResponse, ExpenseUpdate, Filters } from '@/types/expense'
+import type { Category, CategoryListResponse, Currency, Expense, ExpenseCreate, ExpenseListResponse, ExpenseUpdate, Filters } from '@/types/expense'
+import type { InvestmentOptionsResponse, SpendSummary } from '@/types/analytics'
 import { csrfHeader } from './auth/csrfClient'
 
 // All backend calls flow through the Next proxy so the access token stays in an
@@ -133,6 +134,17 @@ export const api = {
           body: JSON.stringify({ anomaly_threshold }),
         })
       },
+    },
+  },
+
+  analytics: {
+    spendSummary(currency: Currency) {
+      return apiFetch<SpendSummary>(
+        `/analytics/spend-summary?currency=${encodeURIComponent(currency)}`,
+      )
+    },
+    investmentOptions() {
+      return apiFetch<InvestmentOptionsResponse>('/analytics/investment-options')
     },
   },
 }

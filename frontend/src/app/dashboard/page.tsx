@@ -7,6 +7,7 @@ import { formatAmount } from '@/lib/utils'
 import ExpenseTable from '@/components/ExpenseTable'
 import ExpenseFilters from '@/components/ExpenseFilters'
 import ExpenseCategoryChart from '@/components/ExpenseCategoryChart'
+import InvestmentProjection from '@/components/InvestmentProjection'
 import DateRangePicker from '@/components/DateRangePicker'
 import ManageCategoriesModal from '@/components/categories/ManageCategoriesModal'
 import AddExpenseModal from '@/components/AddExpenseModal'
@@ -34,7 +35,7 @@ const DEFAULT_FILTERS: Filters = {
 }
 
 export default function DashboardPage() {
-  const [activeTab, setActiveTab] = useState<'analytics' | 'entries'>('analytics')
+  const [activeTab, setActiveTab] = useState<'analytics' | 'entries' | 'invest'>('analytics')
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [allCategories, setAllCategories] = useState<string[]>([])
   const [total, setTotal] = useState(0)
@@ -184,7 +185,7 @@ export default function DashboardPage() {
 
       <div className="tab-row">
         <div className="tab-switcher" role="tablist" aria-label="Dashboard views">
-          {(['analytics', 'entries'] as const).map((tab) => (
+          {(['analytics', 'entries', 'invest'] as const).map((tab) => (
             <button
               key={tab}
               id={`tab-${tab}`}
@@ -194,7 +195,7 @@ export default function DashboardPage() {
               tabIndex={activeTab === tab ? 0 : -1}
               onClick={() => setActiveTab(tab)}
               onKeyDown={(e) => {
-                const tabs = ['analytics', 'entries'] as const
+                const tabs = ['analytics', 'entries', 'invest'] as const
                 const i = tabs.indexOf(activeTab)
                 let next = i
                 if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % tabs.length
@@ -209,7 +210,7 @@ export default function DashboardPage() {
               className={`tab-btn${activeTab === tab ? ' tab-active' : ''}`}
               data-tour={tab === 'entries' ? 'entries-tab' : tab === 'analytics' ? 'analytics-tab' : undefined}
             >
-              {tab === 'analytics' ? 'Analytics' : 'Entries'}
+              {tab === 'analytics' ? 'Analytics' : tab === 'entries' ? 'Entries' : 'Invest'}
             </button>
           ))}
         </div>
@@ -251,6 +252,16 @@ export default function DashboardPage() {
           currency={(filters.currency || 'SGD') as Currency}
           onEditExpense={setEditId}
         />
+      </div>
+
+      {/* Stay mounted so the transient income input survives tab switches. */}
+      <div
+        id="panel-invest"
+        role="tabpanel"
+        aria-labelledby="tab-invest"
+        style={{ display: activeTab === 'invest' ? 'block' : 'none' }}
+      >
+        <InvestmentProjection currency={(filters.currency || 'SGD') as Currency} />
       </div>
 
       <ManageCategoriesModal open={manageOpen} onClose={() => setManageOpen(false)} />
