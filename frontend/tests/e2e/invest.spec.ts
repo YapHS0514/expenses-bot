@@ -44,16 +44,40 @@ test.describe('Invest — DCA projection', () => {
     await expect(page.locator('.invest-disclaimer')).toBeVisible()
   })
 
-  test('reacts to horizon and index changes without a reload', async ({ page }) => {
+  test('zoom presets change the horizon the figures report', async ({ page }) => {
     await goToInvest(page)
     await page.fill('#invest-income', '1000000')
 
     const projected = page.locator('.fig-val-brass')
     await expect(projected).toBeVisible()
-    const at10 = await projected.textContent()
+    // Defaults to the full 30-year view.
+    await expect(page.locator('.fig-primary .fig-label')).toContainText('30 years')
+    const at30 = await projected.textContent()
 
-    // A longer horizon compounds to a strictly larger projected value.
-    await page.selectOption('#invest-horizon', '30')
-    await expect(projected).not.toHaveText(at10 ?? '')
+    // Zooming in to 10 years reports a strictly smaller value at the new edge.
+    await page.click('.zoom-btn:has-text("10Y")')
+    await expect(page.locator('.fig-primary .fig-label')).toContainText('10 years')
+    await expect(projected).not.toHaveText(at30 ?? '')
+
+    // Zoom-out steps back toward the full horizon.
+    await page.click('button[aria-label="Zoom out"]')
+    await expect(page.locator('.fig-primary .fig-label')).toContainText('20 years')
+  })
+
+  test('spend override and free-form invest share drive investable/month', async ({ page }) => {
+    await goToInvest(page)
+
+    // Pre-filled from logged spending, with the provenance note.
+    await expect(page.locator('.knob-warn')).toContainText('logged spending')
+
+    await page.fill('#invest-spend', '1000')
+    await page.fill('#invest-income', '3000')
+    await page.fill('#invest-pct', '25')
+    // (3000 − 1000) × 25% = 500
+    await expect(page.locator('.knob-result-val')).toHaveText(/500\.00/)
+
+    // Overriding swaps the note for a reset affordance that restores the log.
+    await page.click('.link-btn:has-text("Reset")')
+    await expect(page.locator('.knob-warn')).toBeVisible()
   })
 })
