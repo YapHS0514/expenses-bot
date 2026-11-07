@@ -1,5 +1,8 @@
 import asyncio
+import html
 import re
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Optional
 
@@ -17,6 +20,7 @@ from app.services.expense_service import (
     create_expense,
     find_candidates_by_short_id,
     get_by_id,
+    list_expenses_in_range,
     soft_delete_by_id,
     update_expense,
 )
@@ -39,6 +43,10 @@ Categories:
   /addcategory drinks    — add a new category
   /delcategory drinks    — remove a category
 
+Summary:
+  /today                 — list today's expenses
+  /month                 — total spent this month
+
 Current currency shown in each logged entry."""
 
 NOT_LINKED_TEXT = (
@@ -58,7 +66,15 @@ RESERVED_COMMANDS = {
     "categories",
     "addcategory",
     "delcategory",
+    "today",
+    "month",
 }
+
+# Users are in SG/MY (both UTC+8, no DST) while created_at is stored in UTC,
+# so "today" / "this month" must be cut on UTC+8 edges — UTC days would push
+# midnight–8am entries into the previous day.
+LOCAL_TZ = timezone(timedelta(hours=8), "SGT")
+CURRENCY_ORDER = ("SGD", "MYR")
 
 EXPENSE_RE = re.compile(
     r"^\/([a-zA-Z][a-zA-Z0-9_]*)[ \t]+(\d+(?:\.\d{1,2})?)(?:[ \t]+(.+))?$"
@@ -75,6 +91,9 @@ EDIT_RE = re.compile(r"^\/edit\s+uuid=([a-fA-F0-9\-]+)(.*)?$", re.IGNORECASE | r
 CHOOSE_RE = re.compile(r"^\/choose\s+(\d+)\s*$", re.IGNORECASE)
 ADDCATEGORY_RE = re.compile(r"^\/addcategory\s+([a-zA-Z][a-zA-Z0-9_]*)\s*$", re.IGNORECASE)
 DELCATEGORY_RE = re.compile(r"^\/delcategory\s+([a-zA-Z][a-zA-Z0-9_]*)\s*$", re.IGNORECASE)
+# Whole-word only, so a category like /monthly still logs as an expense.
+TODAY_RE = re.compile(r"^\/today(?:\s|$)", re.IGNORECASE)
+MONTH_RE = re.compile(r"^\/month(?:\s|$)", re.IGNORECASE)
 
 KV_RE = re.compile(r"(\w+)=([^\s]+)")
 DESC_RE = re.compile(r"\bdesc=(.+?)(?=\s+(?:category|amount|currency)=|\Z)", re.DOTALL)
@@ -377,6 +396,59 @@ async def _handle_del_category(user_id: str, text: str) -> str:
     return f"❌ No category found with name '{name}'."
 
 
+def _now() -> datetime:
+    return datetime.now(LOCAL_TZ)
+
+
+def _utc_iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat()
+
+
+def _format_totals(expenses: list[ExpenseResponse]) -> str:
+    """One `$X.XX CUR` per currency with spend, joined — never converted or
+    summed across currencies, same as the web analytics."""
+    totals: dict[str, Decimal] = defaultdict(lambda: Decimal("0"))
+    for exp in expenses:
+        totals[exp.currency] += exp.amount
+    ordered = sorted(
+        totals,
+        key=lambda c: CURRENCY_ORDER.index(c) if c in CURRENCY_ORDER else len(CURRENCY_ORDER),
+    )
+    return " · ".join(f"${totals[c]:.2f} {c}" for c in ordered)
+
+
+def _format_today_line(exp: ExpenseResponse) -> str:
+    time = exp.created_at.astimezone(LOCAL_TZ).strftime("%H:%M")
+    line = f"• {time}  {exp.category} ${exp.amount:.2f} {exp.currency}"
+    if exp.description:
+        line += f" — {html.escape(exp.description)}"
+    return line + f" [{exp.id[:8]}]"
+
+
+async def _handle_today(user_id: str) -> str:
+    now = _now().astimezone(LOCAL_TZ)
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    end = start + timedelta(days=1)
+    expenses = await list_expenses_in_range(user_id, _utc_iso(start), _utc_iso(end))
+    if not expenses:
+        return "📅 Nothing logged today."
+    lines = [f"📅 Today — {now:%a} {now.day} {now:%b}:"]
+    lines += [_format_today_line(e) for e in expenses]
+    lines += ["", f"Total: {_format_totals(expenses)}"]
+    return "\n".join(lines)
+
+
+async def _handle_month(user_id: str) -> str:
+    now = _now().astimezone(LOCAL_TZ)
+    start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    end = (start + timedelta(days=32)).replace(day=1)
+    expenses = await list_expenses_in_range(user_id, _utc_iso(start), _utc_iso(end))
+    label = f"{start:%B %Y}"
+    if not expenses:
+        return f"📆 Nothing logged in {label} yet."
+    return f"📆 {label} so far: {_format_totals(expenses)}"
+
+
 async def _handle_expense(
     user_id: str,
     category: str,
@@ -439,6 +511,12 @@ async def handle_update(text: str, telegram_user_id: int, user_id: str) -> str:
 
     if text.startswith("/delcategory"):
         return await _handle_del_category(user_id, text)
+
+    if TODAY_RE.match(text):
+        return await _handle_today(user_id)
+
+    if MONTH_RE.match(text):
+        return await _handle_month(user_id)
 
     match = EXPENSE_RE.match(text)
     if match:

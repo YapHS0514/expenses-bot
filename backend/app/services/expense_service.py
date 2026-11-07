@@ -101,6 +101,27 @@ async def list_expenses(
     return rows, total
 
 
+async def list_expenses_in_range(
+    user_id: str, start_iso: str, end_iso: str
+) -> list[ExpenseResponse]:
+    """Every live expense with `start_iso <= created_at < end_iso`, oldest
+    first. Bounds are timezone-aware ISO strings — the bot's /today and /month
+    pass SGT day/month edges converted to UTC.
+    """
+    client = get_supabase()
+    response = await asyncio.to_thread(
+        lambda: client.table("expenses")
+        .select("*")
+        .eq("user_id", user_id)
+        .is_("deleted_at", "null")
+        .gte("created_at", start_iso)
+        .lt("created_at", end_iso)
+        .order("created_at")
+        .execute()
+    )
+    return [_row_to_response(r) for r in response.data]
+
+
 async def find_candidates_by_short_id(
     user_id: str, short_id: str, limit: int = 10
 ) -> list[ExpenseResponse]:
