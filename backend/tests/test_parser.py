@@ -3,6 +3,7 @@ Unit tests for telegram_parser.handle_update().
 
 All Supabase/DB calls are mocked — tests run without any live connection.
 """
+from datetime import datetime
 from decimal import Decimal
 from unittest.mock import AsyncMock, patch
 
@@ -327,6 +328,123 @@ async def test_choose_completes_edit_update():
     clear.assert_awaited_once()
 
 
+# ── /today and /month summaries ───────────────────────────────────────────────
+# "Now" is pinned via `_now` so the SGT day/month bounds are deterministic.
+
+def _at(expense, iso: str):
+    return expense.model_copy(update={"created_at": datetime.fromisoformat(iso)})
+
+
+async def parse_summary(text: str, expenses: list, now_iso: str = "2026-11-07T04:00:00+00:00"):
+    """Run a /today or /month command with the range query mocked.
+    Returns (reply, the AsyncMock for list_expenses_in_range)."""
+    query = AsyncMock(return_value=expenses)
+    with (
+        patch(f"{BASE}.list_expenses_in_range", query),
+        patch(f"{BASE}._now", return_value=datetime.fromisoformat(now_iso)),
+    ):
+        reply = await parse(text)
+    return reply, query
+
+
+async def test_today_lists_each_expense_as_bullet():
+    expenses = [
+        _at(make_expense(), "2026-11-07T00:15:00+00:00"),  # 08:15 SGT
+        _at(make_expense(
+            id="b81e0000-0000-0000-0000-000000000000", category="transport",
+            amount=Decimal("2.1"), currency="MYR", description=None,
+        ), "2026-11-07T04:40:00+00:00"),  # 12:40 SGT
+    ]
+    reply, _ = await parse_summary("/today", expenses)
+    bullets = [line for line in reply.splitlines() if line.startswith("•")]
+    assert len(bullets) == 2
+    assert "08:15" in bullets[0] and "food" in bullets[0]
+    assert "$5.90 SGD" in bullets[0] and "caifan" in bullets[0]
+    assert "a3f7c2b1" in bullets[0]
+    assert "12:40" in bullets[1] and "transport" in bullets[1]
+    assert "$2.10 MYR" in bullets[1]
+    assert "None" not in reply
+
+
+async def test_today_totals_per_currency_never_combined():
+    expenses = [
+        _at(make_expense(amount=Decimal("5.90")), "2026-11-07T01:00:00+00:00"),
+        _at(make_expense(amount=Decimal("3.10")), "2026-11-07T02:00:00+00:00"),
+        _at(make_expense(amount=Decimal("12"), currency="MYR"), "2026-11-07T03:00:00+00:00"),
+    ]
+    reply, _ = await parse_summary("/today", expenses)
+    assert "$9.00 SGD" in reply
+    assert "$12.00 MYR" in reply
+
+
+async def test_today_queries_sgt_day_bounds():
+    # 01:30 SGT on 7 Nov is still 6 Nov in UTC — the window must be the SGT day.
+    _, query = await parse_summary("/today", [], now_iso="2026-11-06T17:30:00+00:00")
+    _, start, end = query.await_args.args
+    assert start == "2026-11-06T16:00:00+00:00"
+    assert end == "2026-11-07T16:00:00+00:00"
+
+
+async def test_today_empty():
+    reply, _ = await parse_summary("/today", [])
+    assert "nothing logged today" in reply.lower()
+    assert "•" not in reply
+
+
+async def test_today_escapes_html_in_description():
+    expenses = [_at(make_expense(description="<b>a & b</b>"), "2026-11-07T01:00:00+00:00")]
+    reply, _ = await parse_summary("/today", expenses)
+    assert "&lt;b&gt;a &amp; b&lt;/b&gt;" in reply
+
+
+async def test_month_is_single_total_line_per_currency():
+    expenses = [
+        _at(make_expense(amount=Decimal("10.50")), "2026-11-02T01:00:00+00:00"),
+        _at(make_expense(amount=Decimal("2")), "2026-11-05T01:00:00+00:00"),
+        _at(make_expense(amount=Decimal("7"), currency="MYR"), "2026-11-06T01:00:00+00:00"),
+    ]
+    reply, _ = await parse_summary("/month", expenses)
+    assert len(reply.splitlines()) == 1
+    assert "November 2026" in reply
+    assert "$12.50 SGD" in reply
+    assert "$7.00 MYR" in reply
+    assert "•" not in reply
+
+
+async def test_month_omits_currency_with_no_spend():
+    expenses = [_at(make_expense(amount=Decimal("4")), "2026-11-02T01:00:00+00:00")]
+    reply, _ = await parse_summary("/month", expenses)
+    assert "$4.00 SGD" in reply
+    assert "MYR" not in reply
+
+
+async def test_month_queries_sgt_month_bounds():
+    # 01:00 SGT on 1 Nov is still 31 Oct in UTC — the window must be SGT November.
+    _, query = await parse_summary("/month", [], now_iso="2026-10-31T17:00:00+00:00")
+    _, start, end = query.await_args.args
+    assert start == "2026-10-31T16:00:00+00:00"
+    assert end == "2026-11-30T16:00:00+00:00"
+
+
+async def test_month_bounds_roll_over_december():
+    _, query = await parse_summary("/month", [], now_iso="2026-12-15T04:00:00+00:00")
+    _, start, end = query.await_args.args
+    assert start == "2026-11-30T16:00:00+00:00"
+    assert end == "2026-12-31T16:00:00+00:00"
+
+
+async def test_month_empty():
+    reply, _ = await parse_summary("/month", [])
+    assert "nothing logged" in reply.lower()
+    assert "November 2026" in reply
+
+
+async def test_category_starting_with_month_still_logs():
+    """`/monthly 5` is a category named "monthly", not the /month command."""
+    reply = await parse("/monthly 5")
+    assert "Logged" in reply
+
+
 # ── Help / fallback ────────────────────────────────────────────────────────────
 
 async def test_start_returns_help():
@@ -338,6 +456,8 @@ async def test_start_returns_help():
 async def test_help_returns_help():
     reply = await parse("/help")
     assert "/food" in reply
+    assert "/today" in reply
+    assert "/month" in reply
 
 
 async def test_empty_text_returns_help():
@@ -374,6 +494,16 @@ async def test_reserved_edit_not_logged_as_expense():
 
 async def test_reserved_choose_not_logged_as_expense():
     reply = await parse("/choose 5.90 something")
+    assert "Logged" not in reply
+
+
+async def test_reserved_today_not_logged_as_expense():
+    reply, _ = await parse_summary("/today 5", [])
+    assert "Logged" not in reply
+
+
+async def test_reserved_month_not_logged_as_expense():
+    reply, _ = await parse_summary("/month 5", [])
     assert "Logged" not in reply
 
 
