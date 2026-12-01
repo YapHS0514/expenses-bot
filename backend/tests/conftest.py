@@ -13,6 +13,7 @@ from app.models.expense import ExpenseResponse
 # ── Dummy env so config.py doesn't blow up on import ──────────────────────────
 os.environ.setdefault("SUPABASE_URL", "https://test.supabase.co")
 os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "test-service-key")
+os.environ.setdefault("SUPABASE_ANON_KEY", "test-anon-key")
 os.environ.setdefault("TELEGRAM_BOT_TOKEN", "123:test")
 os.environ.setdefault("TELEGRAM_WEBHOOK_SECRET", "test-secret")
 

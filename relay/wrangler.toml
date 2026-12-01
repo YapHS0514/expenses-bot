@@ -1,0 +1,27 @@
+name = "sentry-autofix-relay"
+main = "src/index.ts"
+compatibility_date = "2026-05-01"
+
+# `wrangler d1 create sentry_autofix_relay` prints the id — paste it below.
+[[d1_databases]]
+binding = "DB"
+database_name = "sentry_autofix_relay"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+migrations_dir = "migrations"
+
+[observability]
+enabled = true
+
+# Secrets (wrangler secret put …): SENTRY_CLIENT_SECRET, ROUTINE_FIRE_URL,
+# ROUTINE_TOKEN, NOTIFY_BOT_TOKEN, NOTIFY_CHAT_ID. See automation/SETUP.md.
+[vars]
+DRY_RUN = "1"              # "0" only at build-order step 3+
+KILL_SWITCH = "0"          # "1" = log events, do nothing else
+DAILY_CAP = "5"            # routine fires per UTC day
+CLUSTER_WINDOW_HOURS = "6" # G4: same root cause within this window → one run
+REARM_DAYS = "7"           # an issue seen before can run again after this (regressions)
+
+# G2 ops probes — the app's external dependencies.
+PROBE_DNS_HOSTS = "qkgbpzzvjvrbdfajyclb.supabase.co,api.telegram.org,expenses-bot-hsyap.fly.dev"
+PROBE_HTTP_URLS = "https://expenses-bot-hsyap.fly.dev/health,https://qkgbpzzvjvrbdfajyclb.supabase.co/rest/v1/"
+PROBE_STATUS_PAGES = "https://status.supabase.com/api/v2/status.json,https://status.flyio.net/api/v2/status.json"

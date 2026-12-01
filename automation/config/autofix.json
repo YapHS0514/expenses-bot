@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "mode": "dry_run",
+
+  "denylist": {
+    "_doc": "A fix that would touch any of these is never auto-made: triage reports it as verdict code_bug with blocked_by_denylist=true and notifies the human. Globs are repo-relative.",
+    "paths": [
+      "backend/app/config.py",
+      "backend/app/database.py",
+      "backend/app/services/telegram_link.py",
+      "backend/requirements*.txt",
+      "backend/Dockerfile",
+      "backend/fly.toml",
+      "supabase/migrations/**",
+      "frontend/src/lib/auth/**",
+      "frontend/src/app/auth/**",
+      "frontend/src/components/auth/**",
+      "frontend/src/middleware.ts",
+      "frontend/package.json",
+      "frontend/package-lock.json",
+      "frontend/next.config.ts",
+      "frontend/sentry.*.config.ts",
+      "frontend/src/instrumentation*.ts",
+      ".github/**",
+      "relay/**",
+      "automation/**",
+      ".claude/**",
+      "**/CLAUDE.md",
+      "**/.env*"
+    ],
+    "symbols": [
+      {
+        "path": "backend/app/api/expenses.py",
+        "names": ["get_current_user", "per_request_supabase"],
+        "reason": "JWT validation and the per-request RLS client"
+      },
+      {
+        "path": "backend/app/api/webhook.py",
+        "match": "hmac.compare_digest",
+        "reason": "Telegram webhook secret check"
+      }
+    ],
+    "categories": [
+      "auth or session handling",
+      "payments",
+      "DB migrations or schema",
+      "infra or config",
+      "secrets",
+      "CI files",
+      "dependency upgrades",
+      "the agent prompts, relay or this config"
+    ]
+  },
+
+  "verdicts": {
+    "ops_infra": "An external dependency or the platform is at fault; no code change fixes it. Runbook notification, never a PR.",
+    "code_bug": "The code is wrong and a confirmed root cause exists in this repo.",
+    "noise": "Expected or harmless (e.g. client disconnects, bots probing). Requires concrete evidence.",
+    "needs_human": "Evidence is insufficient or contradictory, or the budget ran out."
+  },
+
+  "limits": {
+    "max_revision_rounds": 2,
+    "triage_tool_call_budget": 60
+  },
+
+  "severity": {
+    "critical": "Wrong data written, auth/RLS bypass, secret exposure, or a fix that does not address the confirmed root cause.",
+    "major": "Regression for an existing caller, or a reproduction test that would pass without the fix.",
+    "minor": "Style, naming, or non-blocking test gaps."
+  }
+}

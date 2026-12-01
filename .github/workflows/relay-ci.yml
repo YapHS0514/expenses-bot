@@ -1,0 +1,41 @@
+name: relay-ci
+
+on:
+  pull_request:
+    paths:
+      - "relay/**"
+      - "automation/eval/**"
+      - ".github/workflows/relay-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "relay/**"
+      - "automation/eval/**"
+      - ".github/workflows/relay-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: relay-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: relay/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      # CI=true makes vitest fail (not rewrite) if the eval payload fixture is stale.
+      - run: npm test
