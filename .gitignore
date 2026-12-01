@@ -38,3 +38,5 @@ DESIGN.md
 
 #mcp config
 .mcp.json
+# Playwright saved login (contains Supabase session tokens)
+frontend/tests/e2e/.auth/session.json
