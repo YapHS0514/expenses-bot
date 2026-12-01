@@ -1,0 +1,49 @@
+name: backend-ci
+
+# Single required check for the backend. The Sentry autofix pipeline's
+# auto-merge gate waits on this job (see plans/sentry-autofix-prompt.md, step 0).
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      # Match production: backend/Dockerfile is python:3.11-slim.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      # Tests mock every Supabase call; tests/conftest.py supplies dummy env.
+      # No secrets are needed or provided.
+      - name: Run tests
+        run: python -m pytest -q

@@ -1,0 +1,11 @@
+{
+  "_comment": "Probe results measured by hand on 2026-12-01 during the incident (the real host is replaced with <ref>). The relay's tests replay these answers.",
+  "dns": [
+    { "host": "<ref>.supabase.co", "resolver": "1.1.1.1", "result": "nxdomain" },
+    { "host": "<ref>.supabase.co", "resolver": "8.8.8.8", "result": "nxdomain" },
+    { "host": "supabase.co", "resolver": "1.1.1.1", "result": "resolves", "answers": ["76.76.21.21"] }
+  ],
+  "http": [
+    { "url": "https://<ref>.supabase.co/rest/v1/", "reachable": false, "error": "could not resolve host" }
+  ]
+}

@@ -1,0 +1,248 @@
+{
+  "schema": "sentry-autofix/v1",
+  "mode": "dry_run",
+  "relay_received_at": "2026-12-01T03:14:20.000Z",
+  "cluster_key": "ConnectError:[errno -#] name or service not known",
+  "ops_signals": [
+    "dns_failure",
+    "connect_error"
+  ],
+  "probes": {
+    "ran_at": "2026-12-01T03:14:20.000Z",
+    "dns": [
+      {
+        "host": "ref.supabase.co",
+        "result": "nxdomain",
+        "answers": [],
+        "detail": "rcode 3"
+      },
+      {
+        "host": "api.telegram.org",
+        "result": "resolves",
+        "answers": [
+          "203.0.113.10"
+        ]
+      }
+    ],
+    "http": [
+      {
+        "url": "https://app.example.dev/health",
+        "reachable": true,
+        "status": 200,
+        "ms": 0
+      },
+      {
+        "url": "https://ref.supabase.co/rest/v1/",
+        "reachable": false,
+        "error": "TypeError: fetch failed: getaddrinfo ENOTFOUND ref.supabase.co",
+        "ms": 0
+      }
+    ],
+    "status_pages": [
+      {
+        "url": "https://status.supabase.com/api/v2/status.json",
+        "indicator": "none",
+        "description": "All Systems Operational"
+      }
+    ],
+    "failed": [
+      "dns ref.supabase.co: nxdomain (rcode 3)",
+      "http https://ref.supabase.co/rest/v1/: TypeError: fetch failed: getaddrinfo ENOTFOUND ref.supabase.co"
+    ]
+  },
+  "event": {
+    "issue_id": "6100000001",
+    "title": "ConnectError: [Errno -2] Name or service not known",
+    "culprit": "app.api.webhook in telegram_webhook",
+    "level": "error",
+    "platform": "python",
+    "release": "fly-v42",
+    "environment": "production",
+    "web_url": "https://sentry.io/organizations/example-org/issues/6100000001/events/4f1c2a9e0b8d4c7aa1f3e5d6c7b8a9f0/",
+    "issue_url": "https://sentry.io/api/0/issues/6100000001/",
+    "triggered_rule": "autofix: new or regressed backend issue",
+    "timestamp": "2026-12-01T03:14:15.000000Z",
+    "exceptions": [
+      {
+        "type": "ConnectError",
+        "value": "[Errno -2] Name or service not known",
+        "frames": [
+          {
+            "filename": "httpx/_transports/default.py",
+            "function": "map_httpcore_exceptions",
+            "lineno": 72,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpx/_transports/default.py",
+            "function": "handle_request",
+            "lineno": 236,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpcore/_sync/connection_pool.py",
+            "function": "handle_request",
+            "lineno": 256,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpcore/_sync/connection_pool.py",
+            "function": "handle_request",
+            "lineno": 236,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpcore/_sync/connection.py",
+            "function": "handle_request",
+            "lineno": 101,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpcore/_sync/connection.py",
+            "function": "handle_request",
+            "lineno": 78,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpcore/_sync/connection.py",
+            "function": "_connect",
+            "lineno": 124,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpcore/_backends/sync.py",
+            "function": "connect_tcp",
+            "lineno": 207,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "contextlib.py",
+            "function": "__exit__",
+            "lineno": 158,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpcore/_exceptions.py",
+            "function": "map_exceptions",
+            "lineno": 14,
+            "in_app": false,
+            "context_line": null
+          }
+        ]
+      },
+      {
+        "type": "ConnectError",
+        "value": "[Errno -2] Name or service not known",
+        "frames": [
+          {
+            "filename": "app/api/webhook.py",
+            "function": "telegram_webhook",
+            "lineno": 82,
+            "in_app": true,
+            "context_line": "        user_id = await telegram_parser.resolve_user_id_from_telegram(telegram_user_id)"
+          },
+          {
+            "filename": "app/services/telegram_parser.py",
+            "function": "resolve_user_id_from_telegram",
+            "lineno": 105,
+            "in_app": true,
+            "context_line": "    response = await asyncio.to_thread("
+          },
+          {
+            "filename": "asyncio/threads.py",
+            "function": "to_thread",
+            "lineno": 25,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "concurrent/futures/thread.py",
+            "function": "run",
+            "lineno": 58,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "app/services/telegram_parser.py",
+            "function": "<lambda>",
+            "lineno": 110,
+            "in_app": true,
+            "context_line": "        .execute()"
+          },
+          {
+            "filename": "postgrest/_sync/request_builder.py",
+            "function": "execute",
+            "lineno": 58,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpx/_client.py",
+            "function": "request",
+            "lineno": 837,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpx/_client.py",
+            "function": "send",
+            "lineno": 926,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpx/_client.py",
+            "function": "_send_handling_auth",
+            "lineno": 954,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpx/_client.py",
+            "function": "_send_handling_redirects",
+            "lineno": 991,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpx/_client.py",
+            "function": "_send_single_request",
+            "lineno": 1027,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpx/_transports/default.py",
+            "function": "handle_request",
+            "lineno": 235,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "contextlib.py",
+            "function": "__exit__",
+            "lineno": 158,
+            "in_app": false,
+            "context_line": null
+          },
+          {
+            "filename": "httpx/_transports/default.py",
+            "function": "map_httpcore_exceptions",
+            "lineno": 89,
+            "in_app": false,
+            "context_line": null
+          }
+        ]
+      }
+    ]
+  }
+}
