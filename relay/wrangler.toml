@@ -6,7 +6,7 @@ compatibility_date = "2026-05-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "sentry_autofix_relay"
-database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+database_id = "a42adbde-e289-4c02-9811-3dd6e0e054e0"
 migrations_dir = "migrations"
 
 [observability]
